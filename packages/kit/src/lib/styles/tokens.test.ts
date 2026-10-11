@@ -19,7 +19,6 @@ describe('token contract', () => {
     for (const file of sources()) {
       const css = readFileSync(join(lib, file), 'utf8');
       for (const [, name] of css.matchAll(/var\((--blog-[\w-]+)/g)) {
-        if (name === '--blog-tag-color') continue;
         expect(defined.has(name), `${file} reads ${name}`).toBe(true);
       }
     }
@@ -27,10 +26,13 @@ describe('token contract', () => {
       expect(host.startsWith('--blog-'), `${name} maps to a host token`).toBe(false);
   });
 
-  it('prefixes every utility class with blog-', () => {
+  it('scopes every utility class under .blog', () => {
     const css = readFileSync(join(lib, 'styles/blog.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     for (const selector of css.match(/^[^\s{}][^{]*(?=\s*\{)/gm) ?? [])
       for (const part of selector.split(','))
-        expect(part.trim().startsWith('.blog-'), part).toBe(true);
+        expect(
+          /^(:where\(\.blog\) \.blog-|\.blog-[\w.-]+:where\(\.blog\))/.test(part.trim()),
+          part,
+        ).toBe(true);
   });
 });

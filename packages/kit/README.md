@@ -1,8 +1,8 @@
 # @blog/kit
 
 SvelteKit components, loaders, RSS feed and markdown pipeline for a blog whose posts live in the
-host site. See [docs/KIT.md](../../docs/KIT.md) for the API and the
-[repository README](../../README.md) for mounting it.
+host site. See [docs/KIT.md](https://github.com/dennisbakhuis/blog/blob/main/docs/KIT.md) for the API and the
+[repository README](https://github.com/dennisbakhuis/blog#readme) for mounting it.
 
 | Import                   | What                                                       |
 | ------------------------ | ---------------------------------------------------------- |

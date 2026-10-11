@@ -52,7 +52,9 @@ function resolverFor(resolvers: CrosslinkResolvers, kind: string): CrosslinkReso
 /**
  * Resolve one shortcode to its href and link text, or null when the kind has
  * no resolver or the resolver rejects the ref. Custom text wins, then the
- * resolver's text, then the prettified (lower-cased) ref.
+ * resolver's text, then the prettified lower-cased ref. Custom text is plain
+ * text: markdown inside it is not parsed. Shortcodes inside existing links and
+ * code are left alone.
  */
 export function resolveShortcode(
   resolvers: CrosslinkResolvers,

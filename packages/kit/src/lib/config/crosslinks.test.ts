@@ -81,6 +81,17 @@ describe('crosslinks', () => {
     expect(html).toContain('<strong>bold <a href="/dive/sites/a-b">A B</a></strong>');
   });
 
+  it('keeps custom text as plain text', async () => {
+    const html = await render('A [[dive:1|*not emphasis*]] here.');
+    expect(html).toContain('<a href="/dive/1">*not emphasis*</a>');
+  });
+
+  it('leaves a shortcode inside link text alone', async () => {
+    const html = await render('See [the [[dive:1]] story](/story).');
+    expect(html).toContain('<a href="/story">');
+    expect(html).not.toContain('href="/dive/1"');
+  });
+
   it('does nothing without resolvers', async () => {
     const html = await render('A [[dive:1]] here.', {});
     expect(html).toContain('[[dive:1]]');

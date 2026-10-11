@@ -1,22 +1,24 @@
 /*
  * Blog utility classes and post prose, written against the `--blog-*` tokens.
  *
- * Every class carries the `blog-` prefix and a single-class specificity, so
- * component styles that refine them keep winning. They are used on and
- * inside the `.blog` root of the kit's components, where the tokens are set.
+ * Scoped with `:where(.blog)` so they only apply inside a blog component (the
+ * container also on the `.blog` root itself) and carry the specificity of the
+ * bare classes they stand for; component styles that refine them keep winning.
  */
 
-.blog-container {
+:where(.blog) .blog-container,
+.blog-container:where(.blog) {
   width: 100%;
   max-width: var(--blog-container-max);
   margin: 0 auto;
   padding: 0 var(--blog-space-page-x);
 }
-.blog-container.blog-narrow {
+:where(.blog) .blog-container.blog-narrow,
+.blog-container.blog-narrow:where(.blog) {
   max-width: var(--blog-container-narrow);
 }
 
-.blog-kicker {
+:where(.blog) .blog-kicker {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -28,7 +30,7 @@
   text-transform: uppercase;
   color: var(--blog-color-accent);
 }
-.blog-kicker::before {
+:where(.blog) .blog-kicker::before {
   content: '';
   width: 22px;
   height: 1px;
@@ -36,12 +38,12 @@
   opacity: 0.7;
 }
 
-.blog-num {
+:where(.blog) .blog-num {
   font-family: var(--blog-font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-.blog-btn {
+:where(.blog) .blog-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -60,24 +62,24 @@
     border-color 0.15s ease,
     transform 0.15s ease;
 }
-.blog-btn:hover {
+:where(.blog) .blog-btn:hover {
   transform: translateY(-1px);
 }
-.blog-btn-ghost {
+:where(.blog) .blog-btn-ghost {
   background: transparent;
   color: var(--blog-color-text);
   border-color: var(--blog-color-border-strong);
 }
-.blog-btn-ghost:hover {
+:where(.blog) .blog-btn-ghost:hover {
   border-color: var(--blog-color-accent);
   color: var(--blog-color-accent);
 }
-.blog-btn-sm {
+:where(.blog) .blog-btn-sm {
   padding: 0.45rem 0.9rem;
   font-size: 0.85rem;
 }
 
-.blog-tag {
+:where(.blog) .blog-tag {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -92,41 +94,41 @@
   border: 1px solid var(--blog-color-border);
   white-space: nowrap;
 }
-.blog-tag::before {
+:where(.blog) .blog-tag::before {
   content: '';
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--blog-tag-color, var(--blog-color-text-muted));
+  background: var(--blog-color-text-muted);
 }
 
-.blog-prose {
+:where(.blog) .blog-prose {
   font-size: 1.06rem;
   line-height: 1.75;
 }
-.blog-prose h2 {
+:where(.blog) .blog-prose h2 {
   font-size: 1.6rem;
   margin-top: 2.2em;
 }
-.blog-prose h3 {
+:where(.blog) .blog-prose h3 {
   font-size: 1.25rem;
   margin-top: 1.8em;
 }
-.blog-prose p,
-.blog-prose ul,
-.blog-prose ol {
+:where(.blog) .blog-prose p,
+:where(.blog) .blog-prose ul,
+:where(.blog) .blog-prose ol {
   margin: 0 0 1.2em;
 }
-.blog-prose li {
+:where(.blog) .blog-prose li {
   margin-bottom: 0.35em;
 }
-.blog-prose blockquote {
+:where(.blog) .blog-prose blockquote {
   margin: 1.5em 0;
   padding: 0.2em 0 0.2em 1.2em;
   border-left: 3px solid var(--blog-color-accent);
   color: var(--blog-color-text-muted);
 }
-.blog-prose pre {
+:where(.blog) .blog-prose pre {
   margin: 1.5em 0;
   padding: 1rem 1.2rem;
   border-radius: var(--blog-radius);
@@ -136,29 +138,29 @@
   line-height: 1.6;
   background: var(--blog-color-code-bg) !important;
 }
-.blog-prose :not(pre) > code {
+:where(.blog) .blog-prose :not(pre) > code {
   padding: 0.1em 0.4em;
   border-radius: 4px;
   background: var(--blog-color-surface-2);
   font-size: 0.9em;
 }
-.blog-prose img {
+:where(.blog) .blog-prose img {
   border-radius: var(--blog-radius);
   margin: 1.5em 0;
 }
-.blog-prose hr {
+:where(.blog) .blog-prose hr {
   border: none;
   border-top: 1px solid var(--blog-color-border);
   margin: 2.5em 0;
 }
-.blog-prose table {
+:where(.blog) .blog-prose table {
   width: 100%;
   border-collapse: collapse;
   margin: 1.5em 0;
   font-size: 0.95rem;
 }
-.blog-prose th,
-.blog-prose td {
+:where(.blog) .blog-prose th,
+:where(.blog) .blog-prose td {
   padding: 0.5em 0.75em;
   border-bottom: 1px solid var(--blog-color-border);
   text-align: left;

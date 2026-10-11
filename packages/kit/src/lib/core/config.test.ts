@@ -3,6 +3,7 @@ import {
   DEFAULT_CONFIG,
   createUrls,
   kindDef,
+  kindLabel,
   listTitle,
   prefixedTitle,
   resolveConfig,
@@ -22,6 +23,8 @@ describe('createUrls', () => {
   it('builds post and feed paths', () => {
     expect(urls.base).toBe('/blog');
     expect(urls.post('hello')).toBe('/blog/hello');
+    expect(urls.post('a b')).toBe('/blog/a%20b');
+    expect(urls.list({ kind: 'a&b' })).toBe('/blog?kind=a%26b');
     expect(urls.feed()).toBe('/feed.xml');
   });
 
@@ -49,11 +52,16 @@ describe('config', () => {
     expect(config.copy.title).toBe('Notes');
     expect(config.copy.kicker).toBe(DEFAULT_CONFIG.copy.kicker);
     expect(resolveConfig()).toEqual(DEFAULT_CONFIG);
+    const ui = resolveConfig({ copy: { ui: { hide: 'Verberg' } } }).copy.ui;
+    expect(ui.hide).toBe('Verberg');
+    expect(ui.filters).toBe('Filters');
   });
 
   it('finds kinds and titles', () => {
     expect(kindDef(DEFAULT_CONFIG, 'til')?.plural).toBe('TIL notes');
     expect(kindDef(DEFAULT_CONFIG, null)).toBeUndefined();
+    expect(kindLabel(DEFAULT_CONFIG, 'blog')).toBe('Article');
+    expect(kindLabel(DEFAULT_CONFIG, 'note')).toBe('note');
     expect(listTitle(DEFAULT_CONFIG, null)).toBe('Writing');
     expect(listTitle(DEFAULT_CONFIG, 'til')).toBe('Today I learned');
     expect(listTitle(DEFAULT_CONFIG, 'blog')).toBe('Writing');

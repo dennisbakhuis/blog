@@ -8,6 +8,12 @@ import { DEFAULT_SHIKI_THEME, shikiHighlighter } from './highlight.js';
 export const BLOG_EXTENSIONS = ['.md'];
 
 export type BlogPreprocessOptions = {
+  /**
+   * Replace posts marked `draft: true` by an empty module (frontmatter `draft: true` only), so
+   * a build ships neither their text nor their metadata. Defaults to on in production builds
+   * (`NODE_ENV=production`, which `vite build` sets) and off in `vite dev`.
+   */
+  stripDrafts?: boolean;
   /** Shortcode resolvers, e.g. `{ dive: (ref) => ({ href: `/dive/${ref}` }) }`. */
   crosslinks?: CrosslinkResolvers;
   /** A Shiki theme name; `github-dark-default` by default. */
@@ -30,7 +36,27 @@ export function blogMdsvexOptions(options: BlogPreprocessOptions = {}): MdsvexOp
   };
 }
 
-/** The mdsvex preprocessor with Shiki highlighting and the shortcode links. */
+const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/;
+
+/** True when a markdown file's frontmatter has `draft: true`. */
+export function isDraftSource(content: string): boolean {
+  const frontmatter = FRONTMATTER.exec(content)?.[1] ?? '';
+  return /^draft:\s*(true|'true'|"true")\s*(#.*)?$/m.test(frontmatter);
+}
+
+/** The mdsvex preprocessor with Shiki highlighting, the shortcode links and draft stripping. */
 export function blogPreprocess(options: BlogPreprocessOptions = {}): PreprocessorGroup {
-  return mdsvex(blogMdsvexOptions(options)) as PreprocessorGroup;
+  const strip = options.stripDrafts ?? process.env.NODE_ENV === 'production';
+  // mdsvex types its return as its own `Preprocessor`, which is structurally a PreprocessorGroup.
+  const md = mdsvex(blogMdsvexOptions(options)) as PreprocessorGroup;
+  if (!strip) return md;
+  return {
+    name: 'blog-kit',
+    markup: (input) =>
+      md.markup?.(
+        isDraftSource(input.content) && BLOG_EXTENSIONS.some((ext) => input.filename?.endsWith(ext))
+          ? { ...input, content: '---\ndraft: true\n---\n' }
+          : input,
+      ),
+  };
 }

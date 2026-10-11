@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { sources } from '../__fixtures__/posts.js';
+import { modules } from '../__fixtures__/posts.js';
 import { DEFAULT_CONFIG, createUrls } from './config.js';
-import { countTags, createPosts, isoDate, readingMinutes, slugOf } from './posts.js';
+import {
+  countTags,
+  createPosts,
+  isoDate,
+  locate,
+  readingMinutes,
+  slugOf,
+  toPost,
+} from './posts.js';
+import Body from '../__fixtures__/Body.svelte';
 
 const urls = createUrls(DEFAULT_CONFIG);
-const posts = createPosts({ sources, urls, kinds: DEFAULT_CONFIG.kinds });
+const posts = createPosts({ modules, urls, kinds: DEFAULT_CONFIG.kinds });
 
 describe('posts', () => {
   it('collects articles and TIL notes newest first, without drafts', () => {
@@ -20,7 +29,7 @@ describe('posts', () => {
   });
 
   it('includes drafts when asked', () => {
-    const withDrafts = createPosts({ sources, urls, includeDrafts: true });
+    const withDrafts = createPosts({ modules, urls, includeDrafts: true });
     expect(withDrafts.all[0].slug).toBe('unfinished');
     expect(withDrafts.all[0].draft).toBe(true);
   });
@@ -32,7 +41,7 @@ describe('posts', () => {
     expect(post.date).toBe('2025-03-02');
     expect(post.readingMinutes).toBe(6);
     expect(posts.find('elsewhere')?.updated).toBe('2026-02-01');
-    expect(posts.find('elsewhere')?.external).toBe('https://example.com/post');
+    expect(posts.find('elsewhere')?.external).toBe('https://example.com/post?a=1&b=2');
     expect(posts.find('no-such-post')).toBeUndefined();
   });
 
@@ -65,7 +74,7 @@ describe('posts', () => {
     expect(posts.isKind('til')).toBe(true);
     expect(posts.isKind('dive')).toBe(false);
     expect(posts.isKind(null)).toBe(false);
-    expect(createPosts({ sources: { notes: {} }, urls }).isKind('notes')).toBe(true);
+    expect(createPosts({ modules: { notes: {} }, urls }).isKind('notes')).toBe(true);
   });
 
   it('counts tags, most used first', () => {
@@ -96,9 +105,36 @@ describe('posts', () => {
 describe('post helpers', () => {
   it('normalises dates', () => {
     expect(isoDate(new Date('2024-02-03T00:00:00Z'))).toBe('2024-02-03');
-    expect(isoDate('2024-02-03T12:00')).toBe('2024-02-03');
+    expect(isoDate('2024-02-03')).toBe('2024-02-03');
     expect(isoDate('')).toBeUndefined();
-    expect(isoDate(42)).toBeUndefined();
+    expect(isoDate(undefined)).toBeUndefined();
+    expect(isoDate(null)).toBeUndefined();
+  });
+
+  it('rejects dates that are not YYYY-MM-DD, naming the file', () => {
+    expect(() => isoDate('2024-02-03T12:00', 'a.md')).toThrow(/a\.md: dates must be YYYY-MM-DD/);
+    expect(() => isoDate('3 Feb 2024')).toThrow(/YYYY-MM-DD/);
+    expect(() => isoDate('2024-13-45')).toThrow(/YYYY-MM-DD/);
+    expect(() => isoDate(new Date('nope'))).toThrow(/YYYY-MM-DD/);
+    expect(() => isoDate(42)).toThrow(/YYYY-MM-DD/);
+    const module = { default: Body, metadata: { title: 'T', date: '2024-2-3' } };
+    expect(() => toPost('blog', '/c/blog/typo.md', module, urls)).toThrow(/\/c\/blog\/typo\.md/);
+  });
+
+  it('keeps the calendar date of an unquoted YAML date', () => {
+    expect(isoDate(new Date(Date.UTC(2024, 0, 31)))).toBe('2024-01-31');
+    expect(isoDate('2024-01-31T00:00:00.000Z')).toBe('2024-01-31');
+    expect(() => isoDate('2024-01-31T10:00:00.000Z')).toThrow(/YYYY-MM-DD/);
+  });
+
+  it('de-duplicates tags', () => {
+    expect(posts.find('first-article')?.tags).toEqual(['python', 'data']);
+  });
+
+  it('finds a source by slug', () => {
+    const sources = { blog: { '/x/a.md': async () => ({}) } };
+    expect(locate(sources, 'a')).toMatchObject({ kind: 'blog', path: '/x/a.md' });
+    expect(locate(sources, 'b')).toBeUndefined();
   });
 
   it('reads slugs and reading time', () => {

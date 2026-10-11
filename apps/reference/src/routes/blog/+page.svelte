@@ -5,4 +5,6 @@
   let { data } = $props();
 </script>
 
-<BlogListPage {data} config={blogConfig} urls={blogUrls} />
+<BlogListPage {data} config={blogConfig} urls={blogUrls}>
+  {#snippet lede()}Sample articles and short <abbr title="Today I learned">TIL</abbr> notes for the kit.{/snippet}
+</BlogListPage>

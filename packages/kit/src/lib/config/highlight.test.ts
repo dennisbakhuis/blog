@@ -19,4 +19,10 @@ describe('shikiHighlighter', () => {
     expect(await highlight('x', 'no-such-language')).toContain('github-light');
     expect(await highlight('y', null)).toContain('<span');
   });
+
+  it('retries a theme whose highlighter failed to load', async () => {
+    const highlight = shikiHighlighter('no-such-theme');
+    await expect(highlight('x', 'js')).rejects.toThrow();
+    await expect(highlight('x', 'js')).rejects.toThrow();
+  });
 });

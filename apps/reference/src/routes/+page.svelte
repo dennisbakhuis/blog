@@ -1,6 +1,6 @@
 <script lang="ts">
   import { WritingTile } from '@blog/kit/widgets';
-  import { blogConfig, blogUrls } from '$lib/blog-config';
+  import { blogConfig } from '$lib/blog-config';
 
   let { data } = $props();
 </script>
@@ -12,11 +12,7 @@
     kit.
   </p>
   <div class="tile">
-    <WritingTile
-      posts={data.writing}
-      href={blogUrls.list()}
-      kindLabel={(kind) => blogConfig.kinds.find((k) => k.kind === kind)?.label ?? kind}
-    />
+    <WritingTile posts={data.writing} config={blogConfig} />
   </div>
 </section>
 

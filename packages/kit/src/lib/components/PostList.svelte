@@ -4,29 +4,27 @@
   `blog` class (BlogListPage does) so the `--blog-*` tokens resolve.
 -->
 <script lang="ts">
-  import { DEFAULT_KINDS, type PostKindDef } from '../core/config.js';
+  import { DEFAULT_CONFIG, type BlogConfig } from '../core/config.js';
   import { formatDate } from '../core/format.js';
+  import type { PostSummary } from '../core/posts.js';
 
-  type Item = {
-    path: string;
-    title: string;
-    date: string;
-    tags: string[];
-    summary: string;
-    readingMinutes: number;
-    external?: string;
-    kind?: string;
-  };
   let {
     posts,
     compact = false,
-    kinds = DEFAULT_KINDS,
-  }: { posts: Item[]; compact?: boolean; kinds?: PostKindDef[] } = $props();
+    config = DEFAULT_CONFIG,
+  }: {
+    posts: PostSummary[];
+    compact?: boolean;
+    /** The blog's config: kind badges and interface strings. */
+    config?: BlogConfig;
+  } = $props();
 
-  const badges = $derived(new Map(kinds.map((k) => [k.kind, k.badge])));
+  const EXTERNAL = ' ↗';
+
+  const badges = $derived(new Map(config.kinds.map((k) => [k.kind, k.badge])));
 
   const byYear = $derived(
-    posts.reduce<{ year: string; items: Item[] }[]>((acc, post) => {
+    posts.reduce<{ year: string; items: PostSummary[] }[]>((acc, post) => {
       const year = post.date.slice(0, 4);
       const group = acc.find((g) => g.year === year);
       if (group) group.items.push(post);
@@ -42,22 +40,20 @@
     <ul class="blog-posts" class:compact>
       {#each group.items as post (post.path)}
         <li>
-          <a
-            class="blog-post-link"
-            href={post.external ?? post.path}
-            rel={post.external ? 'noopener' : undefined}
-          >
+          <a class="blog-post-link" href={post.external ?? post.path}>
             <span class="blog-post-date blog-num">{formatDate(post.date)}</span>
             <span class="blog-post-main">
               <span class="blog-post-title"
                 >{#if post.kind && badges.get(post.kind)}<span class="blog-kind-badge"
                     >{badges.get(post.kind)}</span
-                  >{/if}{post.title}{post.external ? ' ↗' : ''}</span
+                  >{/if}{post.title}{#if post.external}<span aria-hidden="true">{EXTERNAL}</span
+                  >{/if}</span
               >
               {#if !compact}<span class="blog-post-summary">{post.summary}</span>{/if}
               <span class="blog-post-meta">
                 {#each post.tags as tag (tag)}<span class="blog-tag">{tag}</span>{/each}
-                {#if !compact}<span class="blog-reading blog-num">{post.readingMinutes} min</span
+                {#if !compact}<span class="blog-reading blog-num"
+                    >{post.readingMinutes} {config.copy.ui.minutes}</span
                   >{/if}
               </span>
             </span>

@@ -20,11 +20,11 @@ exports[`feed > renders the RSS document 1`] = `
     </item>
     <item>
       <title>Published elsewhere</title>
-      <link>https://example.com/post</link>
+      <link>https://example.com/post?a=1&amp;b=2</link>
       <guid isPermaLink="true">https://example.org/blog/elsewhere</guid>
       <pubDate>Sat, 10 Jan 2026 08:00:00 GMT</pubDate>
       <description>A &lt;guest&gt; post &amp; more.</description>
-      <content:encoded><![CDATA[<!--[--><p>A post body with <a href="/x">a link</a> &amp; <code>code</code>.</p><!--]-->]]></content:encoded>
+      <content:encoded><![CDATA[<!--[--><p>A literal ]]]]><![CDATA[> inside the body.</p><!--]-->]]></content:encoded>
       <category>writing</category>
     </item>
     <item>

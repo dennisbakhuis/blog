@@ -20,7 +20,43 @@ export type PostKindDef = {
   badge?: string;
 };
 
-/** Page and feed copy a site replaces with its own voice. */
+/** The small interface strings of the list, post and tile; plain text. */
+export type BlogUiCopy = {
+  /** The kind filter's entry for every kind. */
+  everything: string;
+  /** The sidebar's title, its landmark name and the button that shows it again. */
+  filters: string;
+  /** The button that hides the sidebar. */
+  hide: string;
+  /** The label above the kind filter. */
+  kind: string;
+  /** The kind filter's navigation name. */
+  kindNav: string;
+  /** The label above the tag filter. */
+  tags: string;
+  /** The tag filter's navigation name. */
+  tagNav: string;
+  /** The tag filter's entry for every tag. */
+  allTags: string;
+  /** The sidebar's feed link. */
+  rss: string;
+  /** The count line: one post, several posts. */
+  post: string;
+  posts: string;
+  /** The link that drops every filter. */
+  clear: string;
+  /** Reading time in a list (`6 min`). */
+  minutes: string;
+  /** Reading time on a post (`6 min read`). */
+  minRead: string;
+  /** Before the date a post was last updated. */
+  updated: string;
+  /** The home tile's title and its link to the list. */
+  latestTitle: string;
+  latestLink: string;
+};
+
+/** Page and feed copy a site replaces with its own voice; all plain text. */
 export type BlogCopy = {
   /** The small label above the list heading. */
   kicker: string;
@@ -28,7 +64,7 @@ export type BlogCopy = {
   title: string;
   /** The list heading when filtered to one kind, by kind. */
   kindTitles?: Record<string, string>;
-  /** Under the list heading; trusted HTML (the site's own config). */
+  /** Under the list heading, as plain text; `BlogListPage`'s `lede` snippet replaces it with markup. */
   lede: string;
   /** The list page's `<title>` before the suffix, e.g. `Blog`. */
   pageTitle: string;
@@ -42,6 +78,8 @@ export type BlogCopy = {
   backLabel: string;
   /** The back link of posts of a kind that is not the first one, by kind. */
   kindBackLabels?: Record<string, string>;
+  /** Interface strings; anything left out keeps the English default. */
+  ui: BlogUiCopy;
 };
 
 export type BlogConfig = {
@@ -78,6 +116,26 @@ export const DEFAULT_KINDS: PostKindDef[] = [
   },
 ];
 
+export const DEFAULT_UI: BlogUiCopy = {
+  everything: 'Everything',
+  filters: 'Filters',
+  hide: 'Hide',
+  kind: 'Kind',
+  kindNav: 'Kind of post',
+  tags: 'Tags',
+  tagNav: 'Filter by tag',
+  allTags: 'all',
+  rss: 'RSS feed',
+  post: 'post',
+  posts: 'posts',
+  clear: 'Clear',
+  minutes: 'min',
+  minRead: 'min read',
+  updated: 'updated',
+  latestTitle: 'Writing',
+  latestLink: 'All writing →',
+};
+
 export const DEFAULT_COPY: BlogCopy = {
   kicker: 'Blog',
   title: 'Writing',
@@ -89,6 +147,7 @@ export const DEFAULT_COPY: BlogCopy = {
   feedDescription: 'Blog posts and notes',
   backLabel: 'All writing',
   kindBackLabels: { til: 'All TIL notes' },
+  ui: DEFAULT_UI,
 };
 
 export const DEFAULT_CONFIG: BlogConfig = {
@@ -105,12 +164,19 @@ export const DEFAULT_CONFIG: BlogConfig = {
   latestCount: 3,
 };
 
-/** A partial config over the defaults; `copy` merges key by key. */
-export type BlogConfigInput = Partial<Omit<BlogConfig, 'copy'>> & { copy?: Partial<BlogCopy> };
+/** A partial config over the defaults; `copy` and `copy.ui` merge key by key. */
+export type BlogConfigInput = Partial<Omit<BlogConfig, 'copy'>> & {
+  copy?: Partial<Omit<BlogCopy, 'ui'>> & { ui?: Partial<BlogUiCopy> };
+};
 
-/** The full config for a partial one: the defaults with `copy` merged key by key. */
+/** The full config for a partial one: the defaults with `copy` and `copy.ui` merged key by key. */
 export function resolveConfig(input: BlogConfigInput = {}): BlogConfig {
-  return { ...DEFAULT_CONFIG, ...input, copy: { ...DEFAULT_COPY, ...input.copy } };
+  const copy = input.copy ?? {};
+  return {
+    ...DEFAULT_CONFIG,
+    ...input,
+    copy: { ...DEFAULT_COPY, ...copy, ui: { ...DEFAULT_UI, ...copy.ui } },
+  };
 }
 
 /** The definition of a kind, if the config knows it. */
@@ -119,6 +185,11 @@ export function kindDef(
   kind: string | null | undefined,
 ): PostKindDef | undefined {
   return config.kinds.find((k) => k.kind === kind);
+}
+
+/** A kind's singular label (`Article`, `TIL`), or the kind itself when the config does not know it. */
+export function kindLabel(config: Pick<BlogConfig, 'kinds'>, kind: string): string {
+  return config.kinds.find((k) => k.kind === kind)?.label ?? kind;
 }
 
 /** The list heading for a kind filter (or none). */
@@ -142,8 +213,8 @@ export type BlogUrls = {
 
 /**
  * Pure URL builder for a config. The list query keeps `kind` before `tag`
- * and encodes the tag, so the default config yields `/blog`, `/blog?kind=til`,
- * `/blog?tag=x` and `/blog?kind=til&tag=x`.
+ * and every value is encoded, so the default config yields `/blog`,
+ * `/blog?kind=til`, `/blog?tag=x` and `/blog?kind=til&tag=x`.
  */
 export function createUrls(config: Pick<BlogConfig, 'base' | 'feedPath'>): BlogUrls {
   const base = config.base.replace(/\/+$/, '');
@@ -151,11 +222,11 @@ export function createUrls(config: Pick<BlogConfig, 'base' | 'feedPath'>): BlogU
     base: base || '/',
     list({ kind, tag } = {}) {
       const parts: string[] = [];
-      if (kind) parts.push(`kind=${kind}`);
+      if (kind) parts.push(`kind=${encodeURIComponent(kind)}`);
       if (tag) parts.push(`tag=${encodeURIComponent(tag)}`);
       return parts.length ? `${base || '/'}?${parts.join('&')}` : base || '/';
     },
-    post: (slug) => `${base}/${slug}`,
+    post: (slug) => `${base}/${encodeURIComponent(slug)}`,
     feed: () => config.feedPath,
   };
 }

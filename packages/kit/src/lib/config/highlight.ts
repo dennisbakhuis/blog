@@ -1,7 +1,6 @@
 /**
  * Build-time syntax highlighting for mdsvex code fences via Shiki. Runs only
  * while Vite compiles the markdown, so the grammars never ship to the browser.
- * Braces, backticks and backslashes are escaped so Svelte does not parse them.
  */
 import { createHighlighter, type BundledLanguage, type Highlighter } from 'shiki';
 
@@ -14,11 +13,16 @@ function getHighlighter(theme: string): Promise<Highlighter> {
   if (!highlighter) {
     highlighter = createHighlighter({ themes: [theme], langs: [] });
     highlighters.set(theme, highlighter);
+    highlighter.catch(() => highlighters.delete(theme));
   }
   return highlighter;
 }
 
-/** Escape what Svelte would read as template syntax. */
+/**
+ * The highlighted HTML ends up inside `{@html \`…\`}` in the compiled component:
+ * braces would open Svelte expressions, and backticks, backslashes and `${`
+ * would end or interpolate the template literal. Escaping braces covers `${`.
+ */
 export function escapeSvelte(html: string): string {
   return html
     .replace(/{/g, '&#123;')

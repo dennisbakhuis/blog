@@ -1,13 +1,16 @@
-/** The reference site's posts: its own markdown, handed to the kit. */
+/**
+ * The reference site's posts: its own markdown, handed to the kit as lazy
+ * loaders so each post is its own chunk and a post page loads only its own.
+ */
 import { dev } from '$app/environment';
-import { createBlog, type PostModule } from '@blog/kit/core';
+import { createBlog } from '@blog/kit/core';
 import { blogConfig } from './blog-config';
 
 export const blog = createBlog({
   config: blogConfig,
   sources: {
-    blog: import.meta.glob<PostModule>('/src/content/blog/*.md', { eager: true }),
-    til: import.meta.glob<PostModule>('/src/content/til/*.md', { eager: true }),
+    blog: import.meta.glob('/src/content/blog/*.md'),
+    til: import.meta.glob('/src/content/til/*.md'),
   },
   includeDrafts: dev,
 });

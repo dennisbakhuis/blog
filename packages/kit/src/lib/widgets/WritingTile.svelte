@@ -4,24 +4,23 @@
   link to the whole list. Feed it `loadLatestWriting(blog)` from a server load.
 -->
 <script lang="ts">
-  import { DEFAULT_KINDS } from '../core/config.js';
+  import { DEFAULT_CONFIG, createUrls, kindLabel, type BlogConfig } from '../core/config.js';
   import { formatDate } from '../core/format.js';
   import type { WritingItem } from './latest.js';
 
-  const defaultLabel = (kind: string) => DEFAULT_KINDS.find((k) => k.kind === kind)?.label ?? kind;
-
   let {
     posts,
-    title = 'Writing',
-    href = '/blog',
-    linkLabel = 'All writing →',
-    kindLabel = defaultLabel,
+    config = DEFAULT_CONFIG,
+    title = config.copy.ui.latestTitle,
+    href = createUrls(config).list(),
+    linkLabel = config.copy.ui.latestLink,
   }: {
     posts: Pick<WritingItem, 'path' | 'title' | 'date' | 'kind'>[];
+    /** The blog's config: kind labels, the list's URL and the tile's strings. */
+    config?: BlogConfig;
     title?: string;
     href?: string;
     linkLabel?: string;
-    kindLabel?: (kind: string) => string;
   } = $props();
 </script>
 
@@ -34,7 +33,7 @@
     {#each posts as post (post.path)}
       <li>
         <a href={post.path}>
-          <span class="blog-tile-kind">{kindLabel(post.kind)}</span>
+          <span class="blog-tile-kind">{kindLabel(config, post.kind)}</span>
           <span class="blog-tile-post-title">{post.title}</span>
           <span class="blog-tile-date blog-num">{formatDate(post.date)}</span>
         </a>

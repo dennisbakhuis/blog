@@ -2,8 +2,8 @@
 title: A draft that only shows in development
 date: 2026-09-30
 tags: [writing]
-summary: Drafts are listed by `pnpm dev` and left out of builds.
+summary: Shown by `pnpm dev`; a production build ships neither this page nor its text.
 draft: true
 ---
 
-Nothing to see yet.
+This draft paragraph must never reach a production build.

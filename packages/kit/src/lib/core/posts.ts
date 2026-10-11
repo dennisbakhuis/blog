@@ -1,12 +1,15 @@
 /**
  * Posts from the consumer's markdown modules. The site globs its own content
- * (`import.meta.glob('/src/content/blog/*.md', { eager: true })`) and hands
- * the modules over by kind; articles and notes become one stream, newest first.
+ * lazily (`import.meta.glob('/src/content/blog/*.md')`, one loader per file)
+ * and hands the loaders over by kind, so every post is its own chunk and a
+ * post page loads only its own module. The server loads them all for the
+ * list, the feed and the sitemap: articles and notes become one stream,
+ * newest first.
  */
 import type { Component } from 'svelte';
 import type { BlogConfig, BlogUrls } from './config.js';
 
-/** Frontmatter the kit reads. */
+/** Frontmatter the kit reads. Dates are `YYYY-MM-DD`. */
 export type PostMeta = {
   title: string;
   date: string;
@@ -14,6 +17,7 @@ export type PostMeta = {
   tags: string[];
   summary: string;
   draft?: boolean;
+  /** Passed through for the site's own use; the kit does not render it. */
   cover?: string;
   external?: string;
 };
@@ -29,8 +33,14 @@ export type Post = PostMeta & {
 /** A compiled markdown module as mdsvex produces it. */
 export type PostModule = { default: Component; metadata?: Record<string, unknown> };
 
-/** Modules by kind, then by file path, exactly as `import.meta.glob` returns them. */
-export type PostSources = Record<string, Record<string, PostModule>>;
+/** Loads one post module; what a lazy `import.meta.glob` returns per path. */
+export type PostLoader = () => Promise<unknown>;
+
+/** Loaders by kind, then by file path, exactly as a lazy `import.meta.glob` returns them. */
+export type PostSources = Record<string, Record<string, PostLoader>>;
+
+/** Loaded modules by kind, then by file path. */
+export type PostModules = Record<string, Record<string, PostModule>>;
 
 /** The serialisable part of a post that a list shows. */
 export type PostSummary = {
@@ -62,12 +72,31 @@ export type Posts = {
 
 const DEFAULT_WORDS = 600;
 const WORDS_PER_MINUTE = 220;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** An unquoted YAML date after mdsvex serialised it: UTC midnight. */
+const YAML_DATE = /^(\d{4}-\d{2}-\d{2})T00:00:00(?:\.000)?Z$/;
 
-/** mdsvex parses unquoted YAML dates into Date objects; keep ISO strings either way. */
-export function isoDate(value: unknown): string | undefined {
-  if (value instanceof Date) return value.toISOString().slice(0, 10);
-  if (typeof value === 'string' && value) return value.slice(0, 10);
-  return undefined;
+/**
+ * A frontmatter date as `YYYY-MM-DD`, undefined when missing. YAML reads an
+ * unquoted date as a Date at UTC midnight and mdsvex hands it over as that
+ * Date or its JSON string (`2026-06-02T00:00:00.000Z`); either way its UTC
+ * calendar date is the one written in the file. Anything else throws, naming
+ * the file.
+ */
+export function isoDate(value: unknown, file = 'a post'): string | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  const iso =
+    value instanceof Date && !Number.isNaN(value.getTime())
+      ? value.toISOString().slice(0, 10)
+      : typeof value === 'string' && ISO_DATE.test(value)
+        ? value
+        : typeof value === 'string'
+          ? (YAML_DATE.exec(value)?.[1] ?? null)
+          : null;
+  const parsed = iso ? new Date(`${iso}T00:00:00Z`) : null;
+  if (!parsed || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== iso)
+    throw new Error(`${file}: dates must be YYYY-MM-DD, got ${JSON.stringify(String(value))}`);
+  return iso;
 }
 
 /** The file name without folder and `.md`. */
@@ -81,6 +110,11 @@ export function readingMinutes(words: unknown): number {
   return Math.max(1, Math.round(n / WORDS_PER_MINUTE));
 }
 
+/** True when the module's frontmatter says `draft: true`. */
+export function isDraft(module: PostModule): boolean {
+  return module.metadata?.draft === true;
+}
+
 export function toPost(kind: string, path: string, module: PostModule, urls: BlogUrls): Post {
   const m = module.metadata ?? {};
   const slug = slugOf(path);
@@ -89,9 +123,9 @@ export function toPost(kind: string, path: string, module: PostModule, urls: Blo
     kind,
     path: urls.post(slug),
     title: String(m.title ?? slug),
-    date: isoDate(m.date) ?? '1970-01-01',
-    updated: isoDate(m.updated),
-    tags: Array.isArray(m.tags) ? m.tags.map(String) : [],
+    date: isoDate(m.date, path) ?? '1970-01-01',
+    updated: isoDate(m.updated, path),
+    tags: Array.isArray(m.tags) ? [...new Set(m.tags.map(String))] : [],
     summary: String(m.summary ?? ''),
     draft: m.draft === true,
     cover: m.cover ? String(m.cover) : undefined,
@@ -119,26 +153,28 @@ export function summarise(post: Post): PostSummary {
 }
 
 export type CreatePostsOptions = {
-  sources: PostSources;
+  modules: PostModules;
   urls: BlogUrls;
   /** Show posts marked `draft: true` (pass `dev` from `$app/environment`). */
   includeDrafts?: boolean;
-  /** The known kinds; defaults to the `sources` keys. */
+  /** The known kinds; defaults to the `modules` keys. */
   kinds?: BlogConfig['kinds'];
 };
 
+/** The post stream over already loaded modules. */
 export function createPosts({
-  sources,
+  modules,
   urls,
   includeDrafts = false,
   kinds,
 }: CreatePostsOptions): Posts {
-  const known = new Set(kinds ? kinds.map((k) => k.kind) : Object.keys(sources));
-  const all = Object.entries(sources)
-    .flatMap(([kind, modules]) =>
-      Object.entries(modules).map(([path, module]) => toPost(kind, path, module, urls)),
+  const known = new Set(kinds ? kinds.map((k) => k.kind) : Object.keys(modules));
+  const all = Object.entries(modules)
+    .flatMap(([kind, byPath]) =>
+      Object.entries(byPath)
+        .filter(([, module]) => includeDrafts || !isDraft(module))
+        .map(([path, module]) => toPost(kind, path, module, urls)),
     )
-    .filter((p) => !p.draft || includeDrafts)
     .sort(byDateDesc);
 
   return {
@@ -152,4 +188,28 @@ export function createPosts({
     isKind: (value): value is string => typeof value === 'string' && known.has(value),
     summaries: (posts) => posts.map(summarise),
   };
+}
+
+/** Load every module of every kind. */
+export async function loadModules(sources: PostSources): Promise<PostModules> {
+  const entries = await Promise.all(
+    Object.entries(sources).map(async ([kind, byPath]) => {
+      const loaded = await Promise.all(
+        Object.entries(byPath).map(async ([path, load]) => [path, (await load()) as PostModule]),
+      );
+      return [kind, Object.fromEntries(loaded)] as const;
+    }),
+  );
+  return Object.fromEntries(entries);
+}
+
+/** The kind and path of the source whose file name is `slug`, if any. */
+export function locate(
+  sources: PostSources,
+  slug: string,
+): { kind: string; path: string; load: PostLoader } | undefined {
+  for (const [kind, byPath] of Object.entries(sources))
+    for (const [path, load] of Object.entries(byPath))
+      if (slugOf(path) === slug) return { kind, path, load };
+  return undefined;
 }

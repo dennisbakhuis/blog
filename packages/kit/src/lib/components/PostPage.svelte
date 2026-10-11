@@ -5,6 +5,7 @@
   (see `jsonLdScript`) placed in the head.
 -->
 <script lang="ts">
+  import { DEFAULT_CONFIG, type BlogConfig } from '../core/config.js';
   import type { Post } from '../core/posts.js';
   import { formatLongDate } from '../core/format.js';
 
@@ -13,6 +14,7 @@
     backHref,
     backLabel,
     jsonLd = '',
+    config = DEFAULT_CONFIG,
     tagHref = (tag: string) =>
       `${backHref}${backHref.includes('?') ? '&' : '?'}tag=${encodeURIComponent(tag)}`,
   }: {
@@ -20,10 +22,14 @@
     backHref: string;
     backLabel: string;
     jsonLd?: string;
+    /** The blog's config, for the interface strings. */
+    config?: BlogConfig;
     tagHref?: (tag: string) => string;
   } = $props();
 
   const Content = $derived(post.component);
+  const ui = $derived(config.copy.ui);
+  const readingTime = $derived(`${post.readingMinutes} ${ui.minRead}`);
 </script>
 
 <svelte:head>
@@ -32,14 +38,14 @@
 </svelte:head>
 
 <article class="blog blog-post blog-container blog-narrow">
-  <a class="blog-back" href={backHref}>← {backLabel}</a>
+  <a class="blog-back" href={backHref}><span aria-hidden="true">←</span> {backLabel}</a>
   <header>
     <p class="blog-meta blog-num">
       {formatLongDate(post.date)}
       {#if post.updated}<span class="blog-updated">
-          · updated {formatLongDate(post.updated)}</span
+          · {ui.updated} {formatLongDate(post.updated)}</span
         >{/if}
-      · {post.readingMinutes} min read
+      · {readingTime}
     </p>
     <h1>{post.title}</h1>
     {#if post.summary}<p class="blog-summary">{post.summary}</p>{/if}

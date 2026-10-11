@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SITE_URL, open } from './helpers';
 
 test.use({ reducedMotion: 'reduce', colorScheme: 'dark' });
 
@@ -7,8 +8,9 @@ async function postTitles(page: Page): Promise<string[]> {
 }
 
 test('the list shows every published post, newest first, without the draft', async ({ page }) => {
-  await page.goto('/blog');
+  await open(page, '/blog');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Writing');
+  await expect(page.locator('.blog-lede abbr')).toHaveAttribute('title', 'Today I learned');
   const titles = await postTitles(page);
   expect(titles).toHaveLength(4);
   expect(titles[0]).toContain('The walrus operator');
@@ -17,17 +19,17 @@ test('the list shows every published post, newest first, without the draft', asy
 });
 
 test('the kind and tag filters work from the URL and from the sidebar', async ({ page }) => {
-  await page.goto('/blog?kind=til');
+  await open(page, '/blog?kind=til');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Today I learned');
   await expect(page.locator('.blog-count-line')).toHaveText('2 posts · til notes');
 
-  await page.goto('/blog?tag=python');
+  await open(page, '/blog?tag=python');
   await expect(page.locator('.blog-count-line')).toHaveText('2 posts · python');
 
-  await page.goto('/blog?kind=til&tag=python');
+  await open(page, '/blog?kind=til&tag=python');
   expect(await postTitles(page)).toEqual(['TILThe walrus operator works inside comprehensions']);
 
-  await page.goto('/blog');
+  await open(page, '/blog');
   await page
     .getByRole('navigation', { name: 'Kind of post' })
     .getByRole('link', { name: 'Articles' })
@@ -44,12 +46,13 @@ test('the kind and tag filters work from the URL and from the sidebar', async ({
 });
 
 test('the filter sidebar can be hidden and stays hidden after a reload', async ({ page }) => {
-  await page.goto('/blog');
+  await open(page, '/blog');
   const sidebar = page.getByRole('complementary', { name: 'Filters' });
   await expect(sidebar).toBeVisible();
   await page.getByRole('button', { name: 'Hide' }).click();
   await expect(page.getByRole('button', { name: 'Filters' })).toBeVisible();
   await page.reload();
+  await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
   await expect(page.getByRole('button', { name: 'Filters' })).toBeVisible();
   await page.getByRole('button', { name: 'Filters' }).click();
   await expect(page.getByRole('button', { name: 'Hide' })).toBeVisible();
@@ -57,8 +60,7 @@ test('the filter sidebar can be hidden and stays hidden after a reload', async (
 
 test('Tab reaches the kinds, the tags, the RSS link and the posts in order', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/blog');
-  await page.waitForLoadState('networkidle');
+  await open(page, '/blog');
   const seen: string[] = [];
   for (let i = 0; i < 40; i++) {
     await page.keyboard.press('Tab');
@@ -93,9 +95,12 @@ test('Tab reaches the kinds, the tags, the RSS link and the posts in order', asy
 });
 
 test('a post renders its body, cross-links, highlighted code and JSON-LD', async ({ page }) => {
-  await page.goto('/blog/measuring-before-optimising');
+  await open(page, '/blog/measuring-before-optimising');
   await expect(page).toHaveTitle('Measuring before optimising — Reference blog');
-  await expect(page.getByRole('link', { name: '← All writing' })).toHaveAttribute('href', '/blog');
+  await expect(page.getByRole('link', { name: 'All writing', exact: true })).toHaveAttribute(
+    'href',
+    '/blog',
+  );
   await expect(page.getByRole('link', { name: 'demo #42' })).toHaveAttribute('href', '/demo/42');
   await expect(page.getByRole('link', { name: 'first attempt' })).toHaveAttribute(
     'href',
@@ -108,14 +113,15 @@ test('a post renders its body, cross-links, highlighted code and JSON-LD', async
   );
   expect(ld['@type']).toBe('Article');
   expect(ld.headline).toBe('Measuring before optimising');
+  expect(ld.url).toBe(`${SITE_URL}/blog/measuring-before-optimising`);
 });
 
 test('a TIL note goes back to the TIL list', async ({ page }) => {
-  await page.goto('/blog/git-switch-dash');
+  await open(page, '/blog/git-switch-dash');
   await expect(page).toHaveTitle(
     'TIL: git switch - goes back to the previous branch — Reference blog',
   );
-  await expect(page.getByRole('link', { name: '← All TIL notes' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'All TIL notes', exact: true })).toHaveAttribute(
     'href',
     '/blog?kind=til',
   );
@@ -126,8 +132,9 @@ test('a TIL note goes back to the TIL list', async ({ page }) => {
 });
 
 test('the home tile lists the latest posts', async ({ page }) => {
-  await page.goto('/');
+  await open(page, '/');
   await expect(page.locator('.blog-tile li')).toHaveCount(3);
+  await expect(page.locator('.blog-tile-title')).toHaveText('Latest posts');
   await expect(page.getByRole('link', { name: 'All writing →' })).toHaveAttribute('href', '/blog');
 });
 
@@ -143,9 +150,17 @@ test('the feed is RSS with one item per published post', async ({ page, request 
       root: doc.documentElement.nodeName,
       items: doc.querySelectorAll('item').length,
       title: doc.querySelector('channel > title')?.textContent,
+      link: doc.querySelector('channel > link')?.textContent,
     };
   }, xml);
-  expect(parsed).toEqual({ error: null, root: 'rss', items: 4, title: 'Reference blog — writing' });
+  expect(parsed).toEqual({
+    error: null,
+    root: 'rss',
+    items: 4,
+    title: 'Reference blog — writing',
+    link: SITE_URL,
+  });
+  expect(xml).not.toContain('draft');
 });
 
 test('an unknown post is a 404', async ({ request }) => {

@@ -8,27 +8,43 @@ export function escapeXml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+/** Escape for a double-quoted XML attribute. */
+export function escapeXmlAttr(value: string): string {
+  return escapeXml(value).replace(/"/g, '&quot;');
+}
+
+/** Wrap HTML in CDATA; a `]]>` inside is split over two sections. */
+export function cdata(html: string): string {
+  return `<![CDATA[${html.replaceAll(']]>', ']]]]><![CDATA[>')}]]>`;
+}
+
 export type FeedOptions = {
   /** How many posts, newest first; 30 by default. */
   limit?: number;
 };
 
 /** The feed document as a string. */
-export function feedXml(blog: Blog, { limit = 30 }: FeedOptions = {}): string {
+export async function feedXml(blog: Blog, { limit = 30 }: FeedOptions = {}): Promise<string> {
   const { config, urls } = blog;
-  const site = config.siteUrl;
-  const items = blog.posts
+  const posts = await blog.posts();
+  const site = escapeXml(config.siteUrl);
+  const items = posts
     .latest(limit)
     .map((post) => {
-      const url = post.external ?? `${site}${post.path}`;
+      const link = escapeXml(post.external ?? `${config.siteUrl}${post.path}`);
+      const guid = escapeXml(`${config.siteUrl}${post.path}`);
+      // The server render keeps Svelte's hydration comments (`<!--[-->`); feed
+      // readers ignore them and dropping them would change every published item.
       const html = render(post.component).body;
+      // Posts carry a date only; 08:00 UTC is the fixed publication time the feed has always used.
+      const pubDate = new Date(`${post.date}T08:00:00Z`).toUTCString();
       return `    <item>
       <title>${escapeXml(prefixedTitle(config, post))}</title>
-      <link>${url}</link>
-      <guid isPermaLink="true">${site}${post.path}</guid>
-      <pubDate>${new Date(`${post.date}T08:00:00Z`).toUTCString()}</pubDate>
+      <link>${link}</link>
+      <guid isPermaLink="true">${guid}</guid>
+      <pubDate>${pubDate}</pubDate>
       <description>${escapeXml(post.summary)}</description>
-      <content:encoded><![CDATA[${html}]]></content:encoded>
+      <content:encoded>${cdata(html)}</content:encoded>
       ${post.tags.map((t) => `<category>${escapeXml(t)}</category>`).join('')}
     </item>`;
     })
@@ -40,8 +56,8 @@ export function feedXml(blog: Blog, { limit = 30 }: FeedOptions = {}): string {
     <title>${escapeXml(config.copy.feedTitle)}</title>
     <link>${site}</link>
     <description>${escapeXml(config.copy.feedDescription)}</description>
-    <language>${config.language}</language>
-    <atom:link href="${site}${urls.feed()}" rel="self" type="application/rss+xml" />
+    <language>${escapeXml(config.language)}</language>
+    <atom:link href="${escapeXmlAttr(`${config.siteUrl}${urls.feed()}`)}" rel="self" type="application/rss+xml" />
 ${items}
   </channel>
 </rss>
@@ -49,8 +65,8 @@ ${items}
 }
 
 /** The feed as a `GET` response, cached for an hour. */
-export function feedResponse(blog: Blog, options: FeedOptions = {}): Response {
-  return new Response(feedXml(blog, options), {
+export async function feedResponse(blog: Blog, options: FeedOptions = {}): Promise<Response> {
+  return new Response(await feedXml(blog, options), {
     headers: {
       'Content-Type': 'application/rss+xml; charset=utf-8',
       'Cache-Control': 'public, max-age=3600',

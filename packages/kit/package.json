@@ -1,6 +1,6 @@
 {
   "name": "@blog/kit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "SvelteKit components, loaders, feed and markdown pipeline for a blog whose posts live in the host site",
   "license": "Apache-2.0",
   "type": "module",
@@ -11,6 +11,7 @@
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
+    "NOTICE",
     "!dist/**/*.test.*",
     "!dist/**/*.spec.*",
     "!dist/**/__fixtures__"

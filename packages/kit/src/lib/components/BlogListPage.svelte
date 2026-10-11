@@ -6,7 +6,7 @@
   or hide it, remembered in localStorage under `config.localStorageKey`.
 -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, type Snippet } from 'svelte';
   import {
     createUrls,
     kindDef,
@@ -21,9 +21,17 @@
     data,
     config,
     urls = createUrls(config),
-  }: { data: BlogListData; config: BlogConfig; urls?: BlogUrls } = $props();
+    lede,
+  }: {
+    data: BlogListData;
+    config: BlogConfig;
+    urls?: BlogUrls;
+    /** Markup under the heading in place of the plain-text `copy.lede`. */
+    lede?: Snippet;
+  } = $props();
 
-  const kinds = $derived([{ kind: null, plural: 'Everything' }, ...config.kinds]);
+  const ui = $derived(config.copy.ui);
+  const kinds = $derived([{ kind: null, plural: ui.everything }, ...config.kinds]);
 
   type Mode = 'auto' | 'shown' | 'hidden';
   let mode = $state<Mode>('auto');
@@ -57,25 +65,32 @@
     <div>
       <p class="blog-kicker">{config.copy.kicker}</p>
       <h1>{listTitle(config, data.kind)}</h1>
-      <!-- eslint-disable-next-line svelte/no-at-html-tags -- the site's own copy -->
-      <p class="blog-lede">{@html config.copy.lede}</p>
+      <p class="blog-lede">
+        {#if lede}{@render lede()}{:else}{config.copy.lede}{/if}
+      </p>
     </div>
   </header>
 
   <div class="blog-layout">
-    <aside class="blog-sidebar" class:visible aria-label="Filters" aria-hidden={!visible}>
+    <aside
+      class="blog-sidebar"
+      class:visible
+      aria-label={ui.filters}
+      aria-hidden={!visible}
+      inert={!visible}
+    >
       <div class="blog-sidebar-inner">
         <div class="blog-sidebar-head">
-          <span class="blog-sidebar-title">Filters</span>
+          <span class="blog-sidebar-title">{ui.filters}</span>
           <button
             type="button"
             class="blog-btn blog-btn-ghost blog-btn-sm"
-            onclick={() => setMode('hidden')}>Hide</button
+            onclick={() => setMode('hidden')}>{ui.hide}</button
           >
         </div>
 
-        <p class="blog-group-label">Kind</p>
-        <nav class="blog-kinds" aria-label="Kind of post">
+        <p class="blog-group-label">{ui.kind}</p>
+        <nav class="blog-kinds" aria-label={ui.kindNav}>
           {#each kinds as k (k.kind ?? 'all')}
             <a
               class="blog-kind"
@@ -86,10 +101,10 @@
         </nav>
 
         {#if data.tags.length}
-          <p class="blog-group-label">Tags</p>
-          <nav class="blog-tags" aria-label="Filter by tag">
+          <p class="blog-group-label">{ui.tags}</p>
+          <nav class="blog-tags" aria-label={ui.tagNav}>
             <a class="blog-tag-row" class:active={!data.tag} href={urls.list({ kind: data.kind })}>
-              <span>all</span>
+              <span>{ui.allTags}</span>
             </a>
             {#each data.tags as { tag, count } (tag)}
               <a
@@ -104,7 +119,7 @@
           </nav>
         {/if}
 
-        <a class="blog-rss" href={urls.feed()}>RSS feed</a>
+        <a class="blog-rss" href={urls.feed()}>{ui.rss}</a>
       </div>
     </aside>
 
@@ -112,7 +127,7 @@
       <div class="blog-listbar">
         <p class="blog-count-line blog-num">
           {data.posts.length}
-          {data.posts.length === 1 ? 'post' : 'posts'}{data.kind
+          {data.posts.length === 1 ? ui.post : ui.posts}{data.kind
             ? ` · ${kindDef(config, data.kind)?.plural.toLowerCase()}`
             : ''}{data.tag ? ` · ${data.tag}` : ''}
         </p>
@@ -120,17 +135,18 @@
           <button
             type="button"
             class="blog-btn blog-btn-ghost blog-btn-sm"
-            onclick={() => setMode('shown')}>Filters{activeCount ? ` (${activeCount})` : ''}</button
+            onclick={() => setMode('shown')}
+            >{ui.filters}{activeCount ? ` (${activeCount})` : ''}</button
           >
         {/if}
         {#if activeCount}
-          <a class="blog-clear" href={urls.list()}>Clear</a>
+          <a class="blog-clear" href={urls.list()}>{ui.clear}</a>
         {/if}
       </div>
       <PostList
         posts={data.posts}
         compact={kindDef(config, data.kind)?.compact ?? false}
-        kinds={config.kinds}
+        {config}
       />
     </div>
   </div>

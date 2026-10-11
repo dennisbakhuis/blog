@@ -10,6 +10,12 @@
     "check": "pnpm -r check",
     "test": "pnpm -r test",
     "build": "pnpm -r build",
-    "e2e": "pnpm --filter reference e2e"
+    "e2e": "pnpm --filter reference e2e",
+    "format": "prettier --write '*.md' 'docs/**/*.md' && pnpm -r format",
+    "format:check": "prettier --check '*.md' 'docs/**/*.md' && pnpm -r format:check"
+  },
+  "devDependencies": {
+    "prettier": "^3.8.3",
+    "prettier-plugin-svelte": "^3.5.1"
   }
 }

@@ -6,8 +6,8 @@ import { loadLatestWriting } from './latest.js';
 describe('loadLatestWriting', () => {
   const blog = createBlog({ config: { latestCount: 2 }, sources });
 
-  it('returns the newest posts as plain objects', () => {
-    const items = loadLatestWriting(blog);
+  it('returns the newest posts as plain objects', async () => {
+    const items = await loadLatestWriting(blog);
     expect(items.map((p) => p.slug)).toEqual(['uv-scripts', 'elsewhere']);
     expect(Object.keys(items[0])).toEqual([
       'slug',
@@ -18,6 +18,6 @@ describe('loadLatestWriting', () => {
       'tags',
       'summary',
     ]);
-    expect(loadLatestWriting(blog, 1)).toHaveLength(1);
+    expect(await loadLatestWriting(blog, 1)).toHaveLength(1);
   });
 });

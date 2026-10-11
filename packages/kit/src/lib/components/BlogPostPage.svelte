@@ -36,4 +36,4 @@
   );
 </script>
 
-<PostPage {post} {backHref} {backLabel} {jsonLd} tagHref={tagLink} />
+<PostPage {post} {backHref} {backLabel} {jsonLd} {config} tagHref={tagLink} />
