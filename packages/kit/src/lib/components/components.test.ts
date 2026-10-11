@@ -1,0 +1,260 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushSync, mount, unmount, type Component } from 'svelte';
+import { sources } from '../__fixtures__/posts.js';
+import { createBlog } from '../core/blog.js';
+import { loadBlogList } from '../server/list.js';
+import WritingTile from '../widgets/WritingTile.svelte';
+import { loadLatestWriting } from '../widgets/latest.js';
+import BlogListPage from './BlogListPage.svelte';
+import BlogPostPage from './BlogPostPage.svelte';
+import PostList from './PostList.svelte';
+import PostPage from './PostPage.svelte';
+
+const blog = createBlog({
+  config: {
+    siteUrl: 'https://example.org',
+    authorName: 'Sam',
+    copy: { lede: 'Short <abbr title="Today I learned">TIL</abbr> notes.' },
+  },
+  sources,
+});
+
+let apps: ReturnType<typeof mount>[] = [];
+
+function render<P extends Record<string, unknown>>(component: Component<P>, props: P): HTMLElement {
+  const target = document.createElement('div');
+  document.body.append(target);
+  apps.push(mount(component, { target, props }));
+  flushSync();
+  return target;
+}
+
+function hrefs(root: ParentNode, selector = 'a'): string[] {
+  return [...root.querySelectorAll(selector)].map((a) => a.getAttribute('href') ?? '');
+}
+
+function memoryStorage(): Storage {
+  const items = new Map<string, string>();
+  return {
+    get length() {
+      return items.size;
+    },
+    clear: () => items.clear(),
+    getItem: (key) => items.get(key) ?? null,
+    key: (index) => [...items.keys()][index] ?? null,
+    removeItem: (key) => void items.delete(key),
+    setItem: (key, value) => void items.set(key, String(value)),
+  };
+}
+
+function text(el: Element | null | undefined): string {
+  return (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+
+beforeEach(() => {
+  vi.stubGlobal('localStorage', memoryStorage());
+});
+
+afterEach(() => {
+  for (const app of apps) unmount(app);
+  apps = [];
+  document.body.innerHTML = '';
+  document.head.innerHTML = '';
+  vi.unstubAllGlobals();
+});
+
+describe('PostList', () => {
+  it('groups posts by year with badges, tags and external links', () => {
+    const root = render(PostList, { posts: blog.posts.summaries(blog.posts.all) });
+    expect([...root.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
+      '2026',
+      '2025',
+      '1970',
+    ]);
+    expect(hrefs(root)).toEqual([
+      '/blog/uv-scripts',
+      'https://example.com/post',
+      '/blog/first-article',
+      '/blog/no-meta',
+    ]);
+    const external = root.querySelector('a[href^="https"]')!;
+    expect(external.getAttribute('rel')).toBe('noopener');
+    expect(external.textContent).toContain('Published elsewhere ↗');
+    expect(root.querySelector('.blog-kind-badge')?.textContent).toBe('TIL');
+    expect(root.querySelectorAll('.blog-post-summary')).toHaveLength(4);
+    expect(root.textContent).toContain('6 min');
+  });
+
+  it('drops summaries and reading time when compact', () => {
+    const root = render(PostList, {
+      posts: blog.posts.summaries(blog.posts.ofKind('til')),
+      compact: true,
+    });
+    expect(root.querySelector('.compact')).not.toBeNull();
+    expect(root.querySelectorAll('.blog-post-summary')).toHaveLength(0);
+    expect(root.querySelectorAll('.blog-reading')).toHaveLength(0);
+  });
+});
+
+describe('BlogListPage', () => {
+  const page = (query: string) =>
+    render(BlogListPage, {
+      data: loadBlogList(blog, new URL(`https://example.org/blog${query}`)),
+      config: blog.config,
+    });
+
+  it('shows the heading, the filters and the count', () => {
+    const root = page('');
+    expect(root.querySelector('section')?.classList.contains('blog')).toBe(true);
+    expect(root.querySelector('h1')?.textContent).toBe('Writing');
+    expect(root.querySelector('abbr')?.getAttribute('title')).toBe('Today I learned');
+    const kinds = root.querySelector('nav[aria-label="Kind of post"]')!;
+    expect(hrefs(kinds)).toEqual(['/blog', '/blog?kind=blog', '/blog?kind=til']);
+    expect([...kinds.querySelectorAll('a')].map((a) => a.textContent)).toEqual([
+      'Everything',
+      'Articles',
+      'TIL notes',
+    ]);
+    expect(kinds.querySelector('.active')?.textContent).toBe('Everything');
+    const tags = root.querySelector('nav[aria-label="Filter by tag"]')!;
+    expect(hrefs(tags)[0]).toBe('/blog');
+    expect(hrefs(tags)).toContain('/blog?tag=python');
+    expect(hrefs(root, 'a.blog-rss')).toEqual(['/feed.xml']);
+    expect(text(root.querySelector('.blog-count-line'))).toBe('4 posts');
+    expect(root.querySelector('aside')?.getAttribute('aria-label')).toBe('Filters');
+    expect(root.querySelector('aside')?.getAttribute('aria-hidden')).toBe('false');
+    expect(root.querySelector('.blog-clear')).toBeNull();
+  });
+
+  it('reflects a kind and tag filter', () => {
+    const root = page('?kind=til&tag=uv');
+    expect(root.querySelector('h1')?.textContent).toBe('Today I learned');
+    expect(text(root.querySelector('.blog-count-line'))).toBe('1 post · til notes · uv');
+    const tags = root.querySelector('nav[aria-label="Filter by tag"]')!;
+    expect(hrefs(tags)).toEqual([
+      '/blog?kind=til',
+      '/blog?kind=til&tag=python',
+      '/blog?kind=til&tag=uv',
+    ]);
+    expect(tags.querySelector('.active')?.textContent).toContain('uv');
+    expect(hrefs(root, 'a.blog-clear')).toEqual(['/blog']);
+    expect(root.querySelector('.compact')).not.toBeNull();
+  });
+
+  it('hides and shows the sidebar, remembering the choice', () => {
+    const root = page('?tag=python');
+    const hide = [...root.querySelectorAll('button')].find((b) => b.textContent === 'Hide')!;
+    hide.click();
+    flushSync();
+    expect(localStorage.getItem('blog-filters')).toBe('hidden');
+    expect(root.querySelector('aside')?.getAttribute('aria-hidden')).toBe('true');
+    const show = [...root.querySelectorAll('button')].find((b) =>
+      b.textContent?.startsWith('Filters'),
+    )!;
+    expect(show.textContent).toBe('Filters (1)');
+    show.click();
+    flushSync();
+    expect(localStorage.getItem('blog-filters')).toBe('shown');
+    expect(root.querySelector('aside')?.getAttribute('aria-hidden')).toBe('false');
+  });
+
+  it('starts hidden when the visitor hid the filters before', () => {
+    localStorage.setItem('blog-filters', 'hidden');
+    const root = page('');
+    expect(root.querySelector('aside')?.getAttribute('aria-hidden')).toBe('true');
+  });
+});
+
+describe('PostPage', () => {
+  it('renders the post with its meta, tags and body', () => {
+    const post = blog.posts.find('elsewhere')!;
+    const root = render(PostPage, { post, backHref: '/blog', backLabel: 'All writing' });
+    expect(root.querySelector('article')?.classList.contains('blog')).toBe(true);
+    expect(root.querySelector('a.blog-back')?.textContent).toBe('← All writing');
+    expect(root.querySelector('h1')?.textContent).toBe('Published elsewhere');
+    expect(text(root.querySelector('.blog-meta'))).toContain(
+      'Saturday, 10 January 2026 · updated Sunday, 1 February 2026 · 3 min read',
+    );
+    expect(hrefs(root, 'a.blog-tag')).toEqual(['/blog?tag=writing']);
+    expect(root.querySelector('.blog-prose a')?.getAttribute('href')).toBe('/x');
+  });
+
+  it('appends the tag to a back link with a query', () => {
+    const post = blog.posts.find('uv-scripts')!;
+    const root = render(PostPage, { post, backHref: '/blog?kind=til', backLabel: 'Back' });
+    expect(hrefs(root, 'a.blog-tag')).toEqual([
+      '/blog?kind=til&tag=python',
+      '/blog?kind=til&tag=uv',
+    ]);
+    expect(root.querySelector('.blog-summary')?.textContent).toBe('Inline deps.');
+  });
+});
+
+describe('BlogPostPage', () => {
+  it('goes back to the whole list from a post of the first kind', () => {
+    const root = render(BlogPostPage, {
+      post: blog.posts.find('first-article')!,
+      config: blog.config,
+    });
+    expect(hrefs(root, 'a.blog-back')).toEqual(['/blog']);
+    expect(root.querySelector('a.blog-back')?.textContent).toBe('← All writing');
+    expect(hrefs(root, 'a.blog-tag')).toEqual(['/blog?tag=python', '/blog?tag=data']);
+    const ld = document.head.querySelector('script[type="application/ld+json"]');
+    expect(JSON.parse(ld?.textContent ?? '{}').url).toBe('https://example.org/blog/first-article');
+  });
+
+  it('goes back to the kind filter from a note, with a custom tag link', () => {
+    const root = render(BlogPostPage, {
+      post: blog.posts.find('uv-scripts')!,
+      config: blog.config,
+      tagHref: (tag: string, back: string) => `${back}#${tag}`,
+    });
+    expect(hrefs(root, 'a.blog-back')).toEqual(['/blog?kind=til']);
+    expect(root.querySelector('a.blog-back')?.textContent).toBe('← All TIL notes');
+    expect(hrefs(root, 'a.blog-tag')).toEqual(['/blog?kind=til#python', '/blog?kind=til#uv']);
+  });
+
+  it('links the tags of a note to the kind filter by default', () => {
+    const root = render(BlogPostPage, {
+      post: blog.posts.find('uv-scripts')!,
+      config: blog.config,
+    });
+    expect(hrefs(root, 'a.blog-tag')).toEqual([
+      '/blog?kind=til&tag=python',
+      '/blog?kind=til&tag=uv',
+    ]);
+  });
+});
+
+describe('WritingTile', () => {
+  it('lists the latest posts with kind labels and the list link', () => {
+    const root = render(WritingTile, { posts: loadLatestWriting(blog) });
+    expect(root.querySelector('div')?.classList.contains('blog')).toBe(true);
+    expect(root.querySelector('.blog-tile-title')?.textContent).toBe('Writing');
+    expect(hrefs(root)).toEqual([
+      '/blog',
+      '/blog/uv-scripts',
+      '/blog/elsewhere',
+      '/blog/first-article',
+    ]);
+    expect([...root.querySelectorAll('.blog-tile-kind')].map((k) => k.textContent)).toEqual([
+      'TIL',
+      'Article',
+      'Article',
+    ]);
+    expect(root.querySelector('.blog-tile-date')?.textContent).toBe('4 May 2026');
+  });
+
+  it('takes its own title, link and labels', () => {
+    const root = render(WritingTile, {
+      posts: [{ path: '/n/a', title: 'A', date: '2026-01-01', kind: 'note' }],
+      title: 'Notes',
+      href: '/n',
+      linkLabel: 'All notes',
+      kindLabel: (kind: string) => kind.toUpperCase(),
+    });
+    expect(hrefs(root)).toEqual(['/n', '/n/a']);
+    expect(root.querySelector('.blog-tile-kind')?.textContent).toBe('NOTE');
+    expect(root.querySelector('.blog-tile-link')?.textContent).toBe('All notes');
+  });
+});

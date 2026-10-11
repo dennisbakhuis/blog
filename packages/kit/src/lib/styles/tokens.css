@@ -1,0 +1,52 @@
+/*
+ * Blog theme contract.
+ *
+ * Every blog component reads only these `--blog-*` tokens. Each one maps onto
+ * the host site's own token when it defines it and otherwise falls back to the
+ * default dark palette, so a consumer can re-theme the blog by setting either
+ * its own names or the `--blog-*` names on `.blog`. `:where()` keeps the
+ * specificity at zero so any consumer rule wins.
+ */
+
+:where(.blog) {
+  /* Palette */
+  --blog-color-surface: var(--color-surface, #10243f);
+  --blog-color-surface-2: var(--color-surface-2, #16304f);
+  --blog-color-text: var(--color-text, #e8eef6);
+  --blog-color-text-muted: var(--color-text-muted, #94a3b8);
+  --blog-color-text-faint: var(--color-text-faint, #8a9bb3);
+  --blog-color-border: var(--color-border, rgba(148, 163, 184, 0.16));
+  --blog-color-border-strong: var(--color-border-strong, rgba(148, 163, 184, 0.32));
+  --blog-color-accent: var(--color-accent, #4cc9f0);
+  --blog-color-accent-soft: var(--color-accent-soft, rgba(76, 201, 240, 0.14));
+  /* Code blocks; the Shiki theme's own background is overridden with this. */
+  --blog-color-code-bg: var(--color-abyss, #030912);
+
+  /* Typography */
+  --blog-font-display: var(
+    --font-display,
+    'Space Grotesk Variable',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif
+  );
+  --blog-font-mono: var(
+    --font-mono,
+    'JetBrains Mono Variable',
+    ui-monospace,
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace
+  );
+
+  /* Layout */
+  --blog-radius-sm: var(--radius-sm, 6px);
+  --blog-radius: var(--radius, 12px);
+  --blog-container-max: var(--container-max, 1160px);
+  --blog-container-narrow: var(--container-narrow, 720px);
+  --blog-space-page-x: var(--space-page-x, clamp(16px, 4vw, 32px));
+  --blog-space-section: var(--space-section, clamp(64px, 9vw, 120px));
+  --blog-header-h: var(--header-h, 68px);
+}

@@ -1,0 +1,112 @@
+# blog
+
+A blog you can add to your own SvelteKit site: the list page with kind and tag filters, the post
+page, an RSS feed, sitemap entries, a home-page tile and the markdown pipeline (mdsvex, Shiki,
+`[[kind:ref]]` cross-links). Your posts stay markdown files in your own repository; the kit
+turns them into pages.
+
+**Status:** 0.1.0 (`@blog/kit`, see [CHANGELOG.md](CHANGELOG.md)), not yet published to npm;
+consumers vendor the kit as a packed tarball (`pnpm --filter @blog/kit build && pnpm pack`).
+
+| Package          | What                                                                     | Where                 |
+| ---------------- | ------------------------------------------------------------------------ | --------------------- |
+| `packages/kit`   | `@blog/kit`: page components, loaders, feed, markdown pipeline, styles   | Svelte 5, SvelteKit 2 |
+| `apps/reference` | Minimal SvelteKit app with sample posts; dev playground and E2E target   |                       |
+| `docs/`          | `KIT.md`: the API reference                                              |                       |
+
+Code is Apache-2.0 (see `LICENSE` and `NOTICE`); the sample posts in `apps/reference` are CC0.
+
+## Quick start
+
+```fish
+pnpm install
+pnpm --filter reference dev      # http://localhost:5376
+pnpm lint; pnpm check; pnpm test; pnpm build
+pnpm exec playwright install chromium   # once
+pnpm e2e
+```
+
+## Mounting it in a site
+
+```sh
+pnpm add @blog/kit      # brings mdsvex and shiki; svelte and @sveltejs/kit are peers
+```
+
+1. **Markdown pipeline** in `svelte.config.js`:
+
+   ```js
+   import { BLOG_EXTENSIONS, blogPreprocess } from '@blog/kit/config';
+
+   export default {
+     extensions: ['.svelte', ...BLOG_EXTENSIONS],
+     preprocess: [vitePreprocess(), blogPreprocess({ crosslinks: { dive: (ref) => ({ href: `/dive/${ref}` }) } })],
+     kit: { adapter: adapter() },
+   };
+   ```
+
+2. **Config** without post modules (`src/lib/blog-config.ts`), so the list page stays light:
+
+   ```ts
+   import { createUrls, resolveConfig } from '@blog/kit/core';
+   export const blogConfig = resolveConfig({ siteName: 'example.org', siteUrl: 'https://example.org', authorName: 'Sam', titleSuffix: 'Sam' });
+   export const blogUrls = createUrls(blogConfig);
+   ```
+
+3. **Posts** (`src/lib/blog.ts`): glob your own content and hand it over by kind:
+
+   ```ts
+   import { dev } from '$app/environment';
+   import { createBlog, type PostModule } from '@blog/kit/core';
+   import { blogConfig } from './blog-config';
+
+   export const blog = createBlog({
+     config: blogConfig,
+     sources: {
+       blog: import.meta.glob<PostModule>('/src/content/blog/*.md', { eager: true }),
+       til: import.meta.glob<PostModule>('/src/content/til/*.md', { eager: true }),
+     },
+     includeDrafts: dev,
+   });
+   ```
+
+4. **Routes**, each a few lines: `blog/+page.server.ts` (`loadBlogList`), `blog/+page.svelte`
+   (`BlogListPage`), `blog/[slug]/+page.ts` (`loadBlogPost`), `blog/[slug]/+page.svelte`
+   (`BlogPostPage`) and `feed.xml/+server.ts` (`feedResponse`). See [docs/KIT.md](docs/KIT.md)
+   and `apps/reference/src/routes`.
+
+5. **Styles** once, in the root layout: `@blog/kit/styles/tokens.css` and
+   `@blog/kit/styles/blog.css`.
+
+## Config
+
+| Key               | Default                       | What                                                          |
+| ----------------- | ----------------------------- | ------------------------------------------------------------- |
+| `base`            | `/blog`                       | The list; posts are `<base>/<slug>`                           |
+| `feedPath`        | `/feed.xml`                   | The RSS feed                                                  |
+| `siteName`        | `blog`                        | The site's name                                               |
+| `siteUrl`         | `http://localhost:3000`       | Public origin for the feed and JSON-LD                        |
+| `authorName`      | `Author`                      | JSON-LD author                                                |
+| `titleSuffix`     | `blog`                        | Ends every page title (`… — <suffix>`)                        |
+| `language`        | `en`                          | The feed's `<language>`                                       |
+| `kinds`           | articles (`blog`), TIL (`til`) | Kinds of post in display order; the first is the main kind   |
+| `copy`            | neutral English               | Kicker, headings, lede (trusted HTML), meta, feed, back links |
+| `localStorageKey` | `blog-filters`                | Remembers a pinned or hidden filter sidebar                   |
+| `latestCount`     | `3`                           | Posts on the home tile                                        |
+
+Frontmatter: `title`, `date`, `tags`, `summary`, `words` (reading time at 220 words a minute),
+optional `updated`, `draft`, `cover`, `external` (the list links out; the feed's `<link>` too).
+
+## Host contract
+
+The components read only `--blog-*` tokens, set on `:where(.blog)` in `tokens.css`. Each maps
+onto a host token with a dark fallback, so a site that already defines these needs no mapping:
+
+`--color-surface`, `--color-surface-2`, `--color-text`, `--color-text-muted`,
+`--color-text-faint`, `--color-border`, `--color-border-strong`, `--color-accent`,
+`--color-accent-soft`, `--color-abyss` (code blocks), `--font-display`, `--font-mono`,
+`--radius-sm`, `--radius`, `--container-max`, `--container-narrow`, `--space-page-x`,
+`--space-section`, `--header-h`.
+
+Everything else the pages need ships in `blog.css` as `.blog-*` classes, used on and inside the `.blog` root (container, kicker,
+numbers, ghost buttons, tags, post prose). Headings, paragraphs, links, `code` and the focus ring
+keep the host's own element styles, and the body font is the host's.

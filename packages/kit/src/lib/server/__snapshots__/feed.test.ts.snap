@@ -1,0 +1,51 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`feed > renders the RSS document 1`] = `
+"<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Sam &amp; co — writing</title>
+    <link>https://example.org</link>
+    <description>Posts by &lt;Sam&gt;</description>
+    <language>en</language>
+    <atom:link href="https://example.org/feed.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>TIL: uv runs scripts</title>
+      <link>https://example.org/blog/uv-scripts</link>
+      <guid isPermaLink="true">https://example.org/blog/uv-scripts</guid>
+      <pubDate>Mon, 04 May 2026 08:00:00 GMT</pubDate>
+      <description>Inline deps.</description>
+      <content:encoded><![CDATA[<!--[--><p>A post body with <a href="/x">a link</a> &amp; <code>code</code>.</p><!--]-->]]></content:encoded>
+      <category>python</category><category>uv</category>
+    </item>
+    <item>
+      <title>Published elsewhere</title>
+      <link>https://example.com/post</link>
+      <guid isPermaLink="true">https://example.org/blog/elsewhere</guid>
+      <pubDate>Sat, 10 Jan 2026 08:00:00 GMT</pubDate>
+      <description>A &lt;guest&gt; post &amp; more.</description>
+      <content:encoded><![CDATA[<!--[--><p>A post body with <a href="/x">a link</a> &amp; <code>code</code>.</p><!--]-->]]></content:encoded>
+      <category>writing</category>
+    </item>
+    <item>
+      <title>First article</title>
+      <link>https://example.org/blog/first-article</link>
+      <guid isPermaLink="true">https://example.org/blog/first-article</guid>
+      <pubDate>Sun, 02 Mar 2025 08:00:00 GMT</pubDate>
+      <description>The first one.</description>
+      <content:encoded><![CDATA[<!--[--><p>A post body with <a href="/x">a link</a> &amp; <code>code</code>.</p><!--]-->]]></content:encoded>
+      <category>python</category><category>data</category>
+    </item>
+    <item>
+      <title>TIL: no-meta</title>
+      <link>https://example.org/blog/no-meta</link>
+      <guid isPermaLink="true">https://example.org/blog/no-meta</guid>
+      <pubDate>Thu, 01 Jan 1970 08:00:00 GMT</pubDate>
+      <description></description>
+      <content:encoded><![CDATA[<!--[--><p>A post body with <a href="/x">a link</a> &amp; <code>code</code>.</p><!--]-->]]></content:encoded>
+      
+    </item>
+  </channel>
+</rss>
+"
+`;

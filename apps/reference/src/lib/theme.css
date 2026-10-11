@@ -1,0 +1,100 @@
+/*
+ * The reference app's theme: the consumer tokens the kit's `--blog-*` tokens
+ * fall back to (see @blog/kit/styles/tokens.css). Dark only, like the kit's
+ * fallbacks. Fonts fall back to system stacks.
+ */
+
+:root {
+  color-scheme: dark;
+
+  --color-abyss: #030912;
+
+  --color-bg: #071426;
+  --color-bg-elevated: #0d1f38;
+  --color-surface: #10243f;
+  --color-surface-2: #16304f;
+  --color-text: #e8eef6;
+  --color-text-muted: #94a3b8;
+  --color-text-faint: #8a9bb3;
+  --color-border: rgba(148, 163, 184, 0.16);
+  --color-border-strong: rgba(148, 163, 184, 0.32);
+
+  --color-accent: #4cc9f0;
+  --color-accent-strong: #22b8e8;
+  --color-accent-soft: rgba(76, 201, 240, 0.14);
+  --color-warm: #f4a261;
+  --color-warm-soft: rgba(244, 162, 97, 0.16);
+  --color-success: #4ade80;
+  --color-error: #f87171;
+  --color-focus-ring: var(--color-warm);
+
+  --color-link: var(--color-accent);
+  --color-link-hover: #ffffff;
+  --color-button-bg: var(--color-accent);
+  --color-button-text: #06101f;
+  --color-button-hover: #7ad9f5;
+
+  --font-display:
+    'Space Grotesk Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-body:
+    'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --radius-sm: 6px;
+  --radius: 12px;
+  --radius-lg: 20px;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35), 0 24px 64px rgba(0, 0, 0, 0.25);
+  --container-max: 1160px;
+  --container-narrow: 720px;
+  --space-page-x: clamp(16px, 4vw, 32px);
+  --space-section: clamp(64px, 9vw, 120px);
+  --header-h: 64px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--color-link);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--color-link-hover);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
