@@ -15,7 +15,7 @@ first).
 | `apps/reference` | Minimal SvelteKit app with sample posts; dev playground and E2E target |                       |
 | `docs/`          | `KIT.md`: the API reference                                            |                       |
 
-Code is Apache-2.0 (see `LICENSE` and `NOTICE`); the sample posts in `apps/reference` are CC0.
+Code is AGPL-3.0-only (see `LICENSE` and `NOTICE`); the sample posts in `apps/reference` are CC0.
 
 ## Quick start
 
