@@ -6,6 +6,7 @@
 <script lang="ts">
   import { DEFAULT_CONFIG, createUrls, kindLabel, type BlogConfig } from '../core/config.js';
   import { formatDate } from '../core/format.js';
+  import Arrow from '../components/Arrow.svelte';
   import type { WritingItem } from './latest.js';
 
   let {
@@ -27,7 +28,7 @@
 <div class="blog blog-tile">
   <div class="blog-tile-head">
     <span class="blog-tile-title">{title}</span>
-    <a class="blog-tile-link" {href}>{linkLabel}</a>
+    <a class="blog-tile-link" {href}>{linkLabel} <Arrow /></a>
   </div>
   <ul class="blog-tile-list">
     {#each posts as post (post.path)}

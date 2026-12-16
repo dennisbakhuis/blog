@@ -20,7 +20,7 @@ export {
   type ListParams,
   type PostKindDef,
 } from './config.js';
-export { formatDate, formatLongDate } from './format.js';
+export { formatDate, formatLongDate, inlineCodeHtml } from './format.js';
 export { loadBlogPost, type BlogListData, type BlogPostData } from './load.js';
 export {
   createPosts,

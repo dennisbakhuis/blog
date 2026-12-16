@@ -6,7 +6,7 @@
   or hide it, remembered in localStorage under `config.localStorageKey`.
 -->
 <script lang="ts">
-  import { onMount, type Snippet } from 'svelte';
+  import { onMount, tick, type Snippet } from 'svelte';
   import {
     createUrls,
     kindDef,
@@ -33,6 +33,9 @@
   const ui = $derived(config.copy.ui);
   const kinds = $derived([{ kind: null, plural: ui.everything }, ...config.kinds]);
 
+  const uid = $props.id();
+  const sidebarId = `blog-filters-${uid}`;
+
   const PHONE_QUERY = '(max-width: 800px)';
 
   type Mode = 'auto' | 'shown' | 'hidden';
@@ -41,6 +44,8 @@
   let mounted = $state(false);
   let phone = $state(false);
   let phoneOpen = $state(false);
+  let sidebar = $state<HTMLElement>();
+  let toggle = $state<HTMLButtonElement>();
   const visible = $derived(
     phone ? phoneOpen : mode === 'shown' || (mode === 'auto' && scrollY < 140),
   );
@@ -68,12 +73,17 @@
     return cleanup;
   });
 
-  function setOpen(open: boolean) {
-    if (phone) {
-      phoneOpen = open;
-      return;
-    }
-    setMode(open ? 'shown' : 'hidden');
+  async function setOpen(open: boolean, moveFocus = true) {
+    if (phone) phoneOpen = open;
+    else setMode(open ? 'shown' : 'hidden');
+    if (!moveFocus) return;
+    await tick();
+    if (open) sidebar?.querySelector<HTMLElement>('nav a')?.focus();
+    else toggle?.focus();
+  }
+
+  function onToggle() {
+    setOpen(!visible, !visible || sidebar?.contains(document.activeElement) === true);
   }
 
   function setMode(next: Mode) {
@@ -88,6 +98,17 @@
 
 <svelte:window bind:scrollY />
 
+<svelte:head>
+  <noscript>
+    <style>
+      .blog-sidebar.pending {
+        max-height: none;
+        opacity: 1;
+      }
+    </style>
+  </noscript>
+</svelte:head>
+
 <section class="blog blog-page blog-container" class:with-sidebar={visible}>
   <header class="blog-head">
     <div>
@@ -100,6 +121,8 @@
 
   <div class="blog-layout">
     <aside
+      id={sidebarId}
+      bind:this={sidebar}
       class="blog-sidebar"
       class:visible
       class:pending={!mounted}
@@ -123,6 +146,7 @@
             <a
               class="blog-kind"
               class:active={data.kind === k.kind}
+              aria-current={data.kind === k.kind ? 'page' : undefined}
               href={urls.list({ kind: k.kind, tag: data.tag })}>{k.plural}</a
             >
           {/each}
@@ -131,13 +155,19 @@
         {#if shownTags.length}
           <h2 class="blog-group-label">{ui.tags}</h2>
           <nav class="blog-tags" aria-label={ui.tagNav}>
-            <a class="blog-tag-row" class:active={!data.tag} href={urls.list({ kind: data.kind })}>
+            <a
+              class="blog-tag-row"
+              class:active={!data.tag}
+              aria-current={!data.tag ? 'page' : undefined}
+              href={urls.list({ kind: data.kind })}
+            >
               <span>{ui.allTags}</span>
             </a>
             {#each shownTags as { tag, count } (tag)}
               <a
                 class="blog-tag-row"
                 class:active={data.tag === tag}
+                aria-current={data.tag === tag ? 'page' : undefined}
                 href={urls.list({ kind: data.kind, tag })}
               >
                 <span>{tag}</span>
@@ -156,15 +186,17 @@
         <p class="blog-count-line blog-num">
           {data.posts.length}
           {data.posts.length === 1 ? ui.post : ui.posts}{data.kind
-            ? ` · ${kindDef(config, data.kind)?.plural.toLowerCase()}`
+            ? ` · ${kindDef(config, data.kind)?.plural}`
             : ''}{data.tag ? ` · ${data.tag}` : ''}
         </p>
-        {#if !visible}
+        {#if mounted}
           <button
             type="button"
-            class="blog-btn blog-btn-ghost blog-btn-sm"
-            onclick={() => setOpen(true)}
-            >{ui.filters}{activeCount ? ` (${activeCount})` : ''}</button
+            class="blog-btn blog-btn-ghost blog-btn-sm blog-filters-toggle"
+            bind:this={toggle}
+            aria-expanded={visible}
+            aria-controls={sidebarId}
+            onclick={onToggle}>{ui.filters}{activeCount ? ` (${activeCount})` : ''}</button
           >
         {/if}
         {#if activeCount}
@@ -286,8 +318,8 @@
   }
   .blog-kind.active,
   .blog-tag-row.active {
-    background: var(--blog-color-accent-soft);
-    color: var(--blog-color-accent-strong);
+    background: var(--blog-color-accent2-soft);
+    color: var(--blog-color-accent2-ink);
     font-weight: 600;
   }
   .blog-tags {

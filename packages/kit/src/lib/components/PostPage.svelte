@@ -7,7 +7,8 @@
 <script lang="ts">
   import { DEFAULT_CONFIG, createUrls, type BlogConfig } from '../core/config.js';
   import type { Post, PostNeighbours } from '../core/posts.js';
-  import { formatLongDate } from '../core/format.js';
+  import { formatLongDate, inlineCodeHtml } from '../core/format.js';
+  import Arrow from './Arrow.svelte';
 
   let {
     post,
@@ -45,7 +46,7 @@
 </svelte:head>
 
 <article class="blog blog-post blog-container blog-narrow">
-  <a class="blog-back" href={backHref}><span aria-hidden="true">←</span> {backLabel}</a>
+  <a class="blog-back" href={backHref}><Arrow direction="left" /> {backLabel}</a>
   <header>
     <p class="blog-meta blog-num">
       {formatLongDate(post.date)}
@@ -55,7 +56,8 @@
       · {readingTime}
     </p>
     <h1>{post.title}</h1>
-    {#if post.summary}<p class="blog-summary">{post.summary}</p>{/if}
+    {#if post.summary}<!-- eslint-disable-next-line svelte/no-at-html-tags -- inlineCodeHtml escapes everything but its own code tags -->
+      <p class="blog-summary">{@html inlineCodeHtml(post.summary)}</p>{/if}
     {#if post.tags.length}
       <ul class="blog-tags">
         {#each post.tags as tag (tag)}<li>
@@ -73,13 +75,13 @@
       <nav class="blog-adjacent" aria-label={ui.postNav}>
         {#if neighbours.older}
           <a class="blog-adjacent-link" rel="prev" href={neighbours.older.path}>
-            <span class="blog-adjacent-label"><span aria-hidden="true">←</span> {ui.older}</span>
+            <span class="blog-adjacent-label"><Arrow direction="left" /> {ui.older}</span>
             <span class="blog-adjacent-title">{neighbours.older.title}</span>
           </a>
         {/if}
         {#if neighbours.newer}
           <a class="blog-adjacent-link next" rel="next" href={neighbours.newer.path}>
-            <span class="blog-adjacent-label">{ui.newer} <span aria-hidden="true">→</span></span>
+            <span class="blog-adjacent-label">{ui.newer} <Arrow /></span>
             <span class="blog-adjacent-title">{neighbours.newer.title}</span>
           </a>
         {/if}
@@ -94,7 +96,7 @@
       </ul>
     </section>
 
-    <a class="blog-return" href={backHref}><span aria-hidden="true">←</span> {backLabel}</a>
+    <a class="blog-return" href={backHref}><Arrow direction="left" /> {backLabel}</a>
   </footer>
 </article>
 
@@ -145,6 +147,13 @@
     list-style: none;
     margin: 0;
     padding: 0;
+  }
+  .blog-summary :global(code) {
+    padding: 0.1em 0.35em;
+    border-radius: var(--blog-radius-sm);
+    background: var(--blog-color-surface-2);
+    font-family: var(--blog-font-mono);
+    font-size: 0.85em;
   }
   .blog-tags li + li::before {
     content: '·' / '';

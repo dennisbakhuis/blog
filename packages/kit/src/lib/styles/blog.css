@@ -18,6 +18,25 @@
   max-width: var(--blog-container-narrow);
 }
 
+/*
+ * Fallback code colours for `pre.shiki.css-variables` rendered anywhere (a PostBody outside
+ * `.blog`). Inside `.blog` the rule below takes over and follows the `--blog-color-code-*`
+ * tokens; set `--blog-code-*` on `.blog` to retheme.
+ */
+:where(:root) {
+  --blog-code-foreground: #f5fafd;
+  --blog-code-background: #0d2233;
+  --blog-code-token-keyword: #8fd3f4;
+  --blog-code-token-function: #ffffff;
+  --blog-code-token-parameter: #d3e2ec;
+  --blog-code-token-constant: #7fc3ec;
+  --blog-code-token-string: #a6efc4;
+  --blog-code-token-string-expression: #a6efc4;
+  --blog-code-token-comment: #9fb7c8;
+  --blog-code-token-punctuation: #c3d4df;
+  --blog-code-token-link: #8fd3f4;
+}
+
 :where(.blog) {
   /*
    * Code colours: the Shiki `css-variables` theme reads these. Tints of chart blue and

@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
   import { DEFAULT_CONFIG, type BlogConfig } from '../core/config.js';
-  import { formatDate } from '../core/format.js';
+  import { formatDate, inlineCodeHtml } from '../core/format.js';
   import type { PostSummary } from '../core/posts.js';
 
   let {
@@ -49,7 +49,8 @@
                   >{/if}{post.title}{#if post.external}<span aria-hidden="true">{EXTERNAL}</span
                   >{/if}</span
               >
-              {#if !compact}<span class="blog-post-summary">{post.summary}</span>{/if}
+              {#if !compact}<!-- eslint-disable-next-line svelte/no-at-html-tags -- inlineCodeHtml escapes everything but its own code tags -->
+                <span class="blog-post-summary">{@html inlineCodeHtml(post.summary)}</span>{/if}
               <span class="blog-post-meta">
                 {#each post.tags as tag (tag)}<span class="blog-tag">{tag}</span>{/each}
                 {#if !compact}<span class="blog-reading blog-num"
@@ -150,7 +151,7 @@
     column-gap: 0.5em;
   }
   .blog-post-meta .blog-tag + .blog-tag::before {
-    content: '·';
+    content: '·' / '';
     margin-right: 0.5em;
     font-style: normal;
   }
@@ -159,8 +160,15 @@
     color: var(--blog-color-text-muted);
   }
   .blog-tag + .blog-reading::before {
-    content: '·';
+    content: '·' / '';
     margin-right: 0.5em;
+  }
+  .blog-post-summary :global(code) {
+    padding: 0.1em 0.35em;
+    border-radius: var(--blog-radius-sm);
+    background: var(--blog-color-surface-2);
+    font-family: var(--blog-font-mono);
+    font-size: 0.88em;
   }
   @media (max-width: 640px) {
     .blog-year-group {

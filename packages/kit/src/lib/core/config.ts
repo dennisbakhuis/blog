@@ -153,7 +153,7 @@ export const DEFAULT_UI: BlogUiCopy = {
   minRead: 'min read',
   updated: 'updated',
   latestTitle: 'Writing',
-  latestLink: 'All writing →',
+  latestLink: 'All writing',
   writtenBy: 'Written by',
   postNav: 'More posts',
   newer: 'Newer',

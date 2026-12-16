@@ -36,7 +36,7 @@ describe('token contract', () => {
     for (const selector of css.match(/^[^\s{}][^{]*(?=\s*\{)/gm) ?? [])
       for (const part of selector.split(','))
         expect(
-          /^(:where\(\.blog\)$|:where\(\.blog\) \.blog-|\.blog-[\w.-]+:where\(\.blog\))/.test(
+          /^(:where\(\.blog\)$|:where\(:root\)$|:where\(\.blog\) \.blog-|\.blog-[\w.-]+:where\(\.blog\))/.test(
             part.trim(),
           ),
           part,
