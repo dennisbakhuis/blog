@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.3.0 — Sea chart look (16 December 2026)
+
+A new look to match dennisbakhuis.nl's "Sea chart" redesign: light reading pages, chart blue for
+anything you can press, magenta only for "you are here". Mostly additive; the breaking points are
+marked.
+
+- Tokens: `--blog-color-accent2`, `-accent2-ink`, `-accent2-soft`, `--blog-color-border-control`,
+  `--blog-color-code-bg` / `-code-text`, a named type scale (`--blog-text-micro` … `-display`)
+  and rule widths (`--blog-rule-*`). Defaults are the Sea chart surface palette; each still falls
+  back to the host's `--color-*`.
+- No pills, mono or caps labels: tags are italic text with middots (links on the post page),
+  dates and counts use the body font's tabular figures, the TIL badge is an italic label, buttons
+  have a 2 px radius and a visible border. Functional text is 12 px or larger.
+- **Breaking:** the default Shiki theme is `css-variables` (was `github-dark-default`). Code
+  colours come from `--blog-code-foreground`, `--blog-code-background` and
+  `--blog-code-token-*`, with defaults on `:root` and inside `.blog`. Pass a named theme to keep
+  the old look.
+- **Breaking:** nothing renders above the list heading: `.blog-kicker` is gone and `copy.kicker`
+  is optional and unused. `ui.latestLink` defaults to "All writing"; the arrow is an SVG.
+- Post end matter: newer/older links of the same kind (`neighbours()` in core,
+  `loadPostNeighbours(blog, slug)` in `@blog/kit/server`, the optional `neighbours` prop on
+  `PostPage` / `BlogPostPage`), an author block from the new `BlogConfig.author` (`bio`, `links`;
+  the feed link is always added) and a link back to the list. New `ui` strings `writtenBy`,
+  `postNav`, `newer`, `older`.
+- Filters: on phones (800 px and narrower) they start collapsed behind one toggle with
+  `aria-expanded`; focus moves into the panel and back. Without JavaScript the panel shows. A tag
+  is offered only with `minTagPosts` (default 2) or more posts; the active one always shows.
+  The current kind and tag carry `aria-current` and the magenta "you are here" mark.
+- The count line keeps the kind's plural as configured ("3 posts · TIL").
+- Summaries and post ledes render `` `inline code` `` (`inlineCodeHtml` in core escapes
+  everything else).
+- Prose: 68ch measure, 17 px / 1.65 body, `text-wrap: pretty`, Archivo headings with
+  `text-wrap: balance`.
+
 ## 0.2.0 — lazy post modules and review fixes (11 October 2026)
 
 Breaking: the sources contract and the loaders.
