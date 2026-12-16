@@ -3,32 +3,64 @@
  *
  * Every blog component reads only these `--blog-*` tokens. Each one maps onto
  * the host site's own token when it defines it and otherwise falls back to the
- * default dark palette, so a consumer can re-theme the blog by setting either
- * its own names or the `--blog-*` names on `.blog`. `:where()` keeps the
- * specificity at zero so any consumer rule wins.
+ * default palette, the Sea chart SURFACE zone (white chart paper, chart-blue
+ * links), so a consumer can re-theme the blog by setting either its own names
+ * or the `--blog-*` names on `.blog`. `:where()` keeps the specificity at zero
+ * so any consumer rule wins.
+ *
+ * Accent jobs: `accent` is everything you can press; `accent2` (graphic) and
+ * `accent2-ink` (text) mark "you are here" only, and never colour code.
  */
 
 :where(.blog) {
   /* Palette */
-  --blog-color-surface: var(--color-surface, #10243f);
-  --blog-color-surface-2: var(--color-surface-2, #16304f);
-  --blog-color-text: var(--color-text, #e8eef6);
-  --blog-color-text-muted: var(--color-text-muted, #94a3b8);
-  --blog-color-text-faint: var(--color-text-faint, #8a9bb3);
-  --blog-color-border: var(--color-border, rgba(148, 163, 184, 0.16));
-  --blog-color-border-strong: var(--color-border-strong, rgba(148, 163, 184, 0.32));
-  --blog-color-accent: var(--color-accent, #4cc9f0);
-  --blog-color-accent-soft: var(--color-accent-soft, rgba(76, 201, 240, 0.14));
-  /* Code blocks; the Shiki theme's own background is overridden with this. */
-  --blog-color-code-bg: var(--color-abyss, #030912);
+  --blog-color-bg: var(--color-bg, #f8fbfc);
+  --blog-color-bg-elevated: var(--color-bg-elevated, #ffffff);
+  --blog-color-surface: var(--color-surface, #ebf3f8);
+  --blog-color-surface-2: var(--color-surface-2, #d8e9f2);
+  --blog-color-text: var(--color-text, #0d2233);
+  --blog-color-text-muted: var(--color-text-muted, #3b5466);
+  /* Not on surface-2. */
+  --blog-color-text-faint: var(--color-text-faint, #536b7c);
+  --blog-color-border: var(--color-border, #d2e1ea);
+  --blog-color-border-strong: var(--color-border-strong, #a9c0ce);
+  /* Inputs, checkboxes, secondary buttons: >= 3:1 on bg, bg-elevated and surface. */
+  --blog-color-border-control: var(--color-border-control, #71889a);
+  --blog-color-accent: var(--color-accent, #0a5e8c);
+  --blog-color-accent-strong: var(--color-accent-strong, #074a6f);
+  --blog-color-accent-soft: var(--color-accent-soft, #dbeef8);
+  --blog-color-accent2: var(--color-accent2, #b8156f);
+  --blog-color-accent2-ink: var(--color-accent2-ink, #8a0f53);
+  --blog-color-accent2-soft: var(--color-accent2-soft, #fbe3ef);
+  --blog-color-link: var(--color-link, #0a5e8c);
+  --blog-color-link-hover: var(--color-link-hover, #074a6f);
+  --blog-color-focus-ring: var(--color-focus-ring, #b8156f);
+  /*
+   * Code blocks; the Shiki theme's own background is overridden with this. Dark chart ink
+   * while the highlighter uses a dark Shiki theme (github-dark-default).
+   */
+  --blog-color-code-bg: var(--color-code-bg, #0d2233);
+  --blog-color-code-text: var(--color-code-text, #f5fafd);
 
   /* Typography */
   --blog-font-display: var(
     --font-display,
-    'Space Grotesk Variable',
+    'Archivo Variable',
+    'Archivo',
     -apple-system,
     BlinkMacSystemFont,
     'Segoe UI',
+    sans-serif
+  );
+  --blog-font-body: var(
+    --font-body,
+    'Inter Variable',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
     sans-serif
   );
   --blog-font-mono: var(
@@ -41,9 +73,31 @@
     monospace
   );
 
+  /* Archivo width axis, used with font-stretch. */
+  --blog-display-wdth: var(--display-wdth, 118%);
+  --blog-head-wdth: var(--head-wdth, 115%);
+  --blog-h3-wdth: var(--h3-wdth, 105%);
+  --blog-ui-wdth: var(--ui-wdth, 108%);
+  --blog-sounding-wdth: var(--sounding-wdth, 92%);
+
+  /* Type scale. Nothing functional under micro (12px). */
+  --blog-text-micro: var(--text-micro, 0.75rem);
+  --blog-text-label: var(--text-label, 0.8125rem);
+  --blog-text-sm: var(--text-sm, 0.9375rem);
+  --blog-text-base: var(--text-base, 1.0625rem);
+  --blog-text-lede: var(--text-lede, clamp(1.1875rem, 2.1vw, 1.5rem));
+  --blog-text-h3: var(--text-h3, clamp(1.375rem, 1.6vw + 1rem, 1.75rem));
+  --blog-text-h2: var(--text-h2, clamp(1.75rem, 2.4vw + 1rem, 2.5rem));
+  --blog-text-h1: var(--text-h1, clamp(2.25rem, 4.6vw, 3.5rem));
+
+  /* Materials: chart paper. 2px radii, ink rules, no shadows. */
+  --blog-radius-sm: var(--radius-sm, 2px);
+  --blog-radius: var(--radius, 2px);
+  --blog-rule-hair: var(--rule-hair, 1px);
+  --blog-rule-ink: var(--rule-ink, 1.5px);
+  --blog-rule-mark: var(--rule-mark, 2px);
+
   /* Layout */
-  --blog-radius-sm: var(--radius-sm, 6px);
-  --blog-radius: var(--radius, 12px);
   --blog-container-max: var(--container-max, 1160px);
   --blog-container-narrow: var(--container-narrow, 720px);
   --blog-space-page-x: var(--space-page-x, clamp(16px, 4vw, 32px));
