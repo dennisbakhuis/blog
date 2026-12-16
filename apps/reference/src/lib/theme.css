@@ -19,6 +19,12 @@
   --color-border-strong: rgba(255, 255, 255, 0.26);
   --color-accent: #f0b35a;
   --color-accent-soft: rgba(240, 179, 90, 0.15);
+  --color-accent-strong: #ffd08a;
+  --color-link: #f0b35a;
+  --color-link-hover: #ffffff;
+  --color-border-control: #8a8a94;
+  --color-bg-elevated: #232328;
+  --color-focus-ring: #f0b35a;
   --color-abyss: #111114;
   --font-display: Georgia, 'Times New Roman', serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;

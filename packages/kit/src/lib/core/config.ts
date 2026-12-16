@@ -54,12 +54,20 @@ export type BlogUiCopy = {
   /** The home tile's title and its link to the list. */
   latestTitle: string;
   latestLink: string;
+  /** The label before the author's name under a post. */
+  writtenBy: string;
+  /** The navigation name of the previous and next post links, and the author block's name. */
+  postNav: string;
+  /** The link to the newer post under a post. */
+  newer: string;
+  /** The link to the older post under a post. */
+  older: string;
 };
 
 /** Page and feed copy a site replaces with its own voice; all plain text. */
 export type BlogCopy = {
-  /** The small label above the list heading. */
-  kicker: string;
+  /** Unused; the list heading stands without a label above it. */
+  kicker?: string;
   /** The list heading. */
   title: string;
   /** The list heading when filtered to one kind, by kind. */
@@ -82,6 +90,14 @@ export type BlogCopy = {
   ui: BlogUiCopy;
 };
 
+/** The short author block under a post. */
+export type BlogAuthor = {
+  /** One line about the author; empty leaves the block with the name and the links. */
+  bio?: string;
+  /** Links under the bio; the feed link is always added. */
+  links?: { label: string; href: string }[];
+};
+
 export type BlogConfig = {
   /** Where the list lives; posts are `<base>/<slug>`. */
   base: string;
@@ -102,6 +118,10 @@ export type BlogConfig = {
   localStorageKey: string;
   /** How many posts a home-page tile shows by default. */
   latestCount: number;
+  /** A tag gets a filter entry once this many posts carry it; the active tag always shows. */
+  minTagPosts: number;
+  /** The author block under every post. */
+  author: BlogAuthor;
 };
 
 export const DEFAULT_KINDS: PostKindDef[] = [
@@ -134,10 +154,13 @@ export const DEFAULT_UI: BlogUiCopy = {
   updated: 'updated',
   latestTitle: 'Writing',
   latestLink: 'All writing →',
+  writtenBy: 'Written by',
+  postNav: 'More posts',
+  newer: 'Newer',
+  older: 'Older',
 };
 
 export const DEFAULT_COPY: BlogCopy = {
-  kicker: 'Blog',
   title: 'Writing',
   kindTitles: { til: 'Today I learned' },
   lede: 'Articles and short notes.',
@@ -162,6 +185,8 @@ export const DEFAULT_CONFIG: BlogConfig = {
   copy: DEFAULT_COPY,
   localStorageKey: 'blog-filters',
   latestCount: 3,
+  minTagPosts: 2,
+  author: {},
 };
 
 /** A partial config over the defaults; `copy` and `copy.ui` merge key by key. */

@@ -11,6 +11,7 @@ export {
   listTitle,
   prefixedTitle,
   resolveConfig,
+  type BlogAuthor,
   type BlogConfig,
   type BlogConfigInput,
   type BlogCopy,
@@ -23,14 +24,17 @@ export { formatDate, formatLongDate } from './format.js';
 export { loadBlogPost, type BlogListData, type BlogPostData } from './load.js';
 export {
   createPosts,
+  neighbours,
   type Post,
   type PostLoader,
+  type PostLink,
   type PostMeta,
   type PostModule,
   type PostModules,
   type PostSources,
   type PostSummary,
   type Posts,
+  type PostNeighbours,
   type TagCount,
 } from './posts.js';
 export { articleLd, blogPageMeta, jsonLdScript, postMeta, type PageMeta } from './seo.js';

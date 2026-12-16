@@ -58,7 +58,9 @@ for (const viewport of VIEWPORTS) {
 
     test('axe: the list with its sidebar hidden', async ({ page }) => {
       await open(page, '/blog');
-      await page.getByRole('button', { name: 'Hide' }).click();
+      const hide = page.getByRole('button', { name: 'Hide' });
+      if (!(await hide.isVisible())) await page.getByRole('button', { name: 'Filters' }).click();
+      await hide.click();
       await expect(page.locator('aside')).toHaveAttribute('inert', '');
       await expectNoBlockingViolations(page);
     });

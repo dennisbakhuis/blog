@@ -27,7 +27,7 @@ describe('blogPreprocess', () => {
     });
     const code = result && 'code' in result ? result.code : '';
     expect(code).toContain('<a href="/demo/42">42</a>');
-    expect(code).toContain('shiki github-dark-default');
+    expect(code).toContain('shiki css-variables');
   });
 
   it('recognises drafts by their frontmatter', () => {

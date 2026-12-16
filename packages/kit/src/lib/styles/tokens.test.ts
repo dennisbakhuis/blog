@@ -4,7 +4,12 @@ import { describe, expect, it } from 'vitest';
 
 const lib = join(process.cwd(), 'src/lib');
 const tokens = readFileSync(join(lib, 'styles/tokens.css'), 'utf8');
-const defined = new Set([...tokens.matchAll(/(--blog-[\w-]+):/g)].map((m) => m[1]));
+const utilities = readFileSync(join(lib, 'styles/blog.css'), 'utf8');
+const defined = new Set(
+  [...tokens.matchAll(/(--blog-[\w-]+):/g), ...utilities.matchAll(/(--blog-code-[\w-]+):/g)].map(
+    (m) => m[1],
+  ),
+);
 
 function sources(): string[] {
   const files = ['styles/blog.css'];
@@ -31,7 +36,9 @@ describe('token contract', () => {
     for (const selector of css.match(/^[^\s{}][^{]*(?=\s*\{)/gm) ?? [])
       for (const part of selector.split(','))
         expect(
-          /^(:where\(\.blog\) \.blog-|\.blog-[\w.-]+:where\(\.blog\))/.test(part.trim()),
+          /^(:where\(\.blog\)$|:where\(\.blog\) \.blog-|\.blog-[\w.-]+:where\(\.blog\))/.test(
+            part.trim(),
+          ),
           part,
         ).toBe(true);
   });

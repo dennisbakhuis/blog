@@ -8,7 +8,9 @@ describe('shikiHighlighter', () => {
 
   it('highlights a known language into an {@html} block', async () => {
     const out = await shikiHighlighter()('const x = { a: `b` };', 'TS');
-    expect(out.startsWith('{@html `<pre class="shiki github-dark-default"')).toBe(true);
+    expect(out.startsWith('{@html `<pre class="shiki css-variables"')).toBe(true);
+    expect(out).toContain('var(--blog-code-token-keyword)');
+    expect(out).not.toMatch(/#[0-9a-f]{6}/i);
     expect(out.endsWith('</pre>`}')).toBe(true);
     expect(out).toContain('&#123;');
     expect(out.slice('{@html'.length, -1)).not.toMatch(/[{}]/);

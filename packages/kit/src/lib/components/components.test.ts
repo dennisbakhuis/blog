@@ -141,14 +141,48 @@ describe('BlogListPage', () => {
     expect(root.querySelector('h1')?.textContent).toBe('Today I learned');
     expect(text(root.querySelector('.blog-count-line'))).toBe('1 post · til notes · uv');
     const tags = root.querySelector('nav[aria-label="Filter by tag"]')!;
-    expect(hrefs(tags)).toEqual([
-      '/blog?kind=til',
-      '/blog?kind=til&tag=python',
-      '/blog?kind=til&tag=uv',
-    ]);
+    expect(hrefs(tags)).toEqual(['/blog?kind=til', '/blog?kind=til&tag=uv']);
     expect(tags.querySelector('.active')?.textContent).toContain('uv');
     expect(hrefs(root, 'a.blog-clear')).toEqual(['/blog']);
     expect(root.querySelector('.compact')).not.toBeNull();
+  });
+
+  it('lists only tags with at least two posts, plus the active one', async () => {
+    const root = await page('');
+    const tags = root.querySelector('nav[aria-label="Filter by tag"]')!;
+    expect(hrefs(tags)).toEqual(['/blog', '/blog?tag=python']);
+    const all = render(BlogListPage, {
+      data: await loadBlogList(blog, new URL('https://example.org/blog')),
+      config: { ...blog.config, minTagPosts: 1 },
+    });
+    expect(hrefs(all.querySelector('nav[aria-label="Filter by tag"]')!)).toContain('/blog?tag=uv');
+  });
+
+  it('starts with the filters collapsed on a phone and opens them without storing it', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const root = await page('');
+    flushSync();
+    expect(root.querySelector('aside')?.getAttribute('aria-hidden')).toBe('true');
+    expect(inert(root)).toBe(true);
+    const show = [...root.querySelectorAll('button')].find((b) =>
+      b.textContent?.startsWith('Filters'),
+    )!;
+    show.click();
+    flushSync();
+    expect(root.querySelector('aside')?.getAttribute('aria-hidden')).toBe('false');
+    expect(localStorage.getItem('blog-filters')).toBeNull();
+  });
+
+  it('renders nothing above the heading', async () => {
+    const root = await page('');
+    expect(root.querySelector('.blog-kicker')).toBeNull();
+    expect(root.querySelector('.blog-head')?.firstElementChild?.tagName).toBe('DIV');
+    expect(root.querySelector('.blog-head div')?.firstElementChild?.tagName).toBe('H1');
   });
 
   it('hides and shows the sidebar, making it inert while hidden', async () => {
@@ -222,6 +256,47 @@ describe('PostPage', () => {
       '/blog?kind=til&tag=uv',
     ]);
     expect(root.querySelector('.blog-summary')?.textContent).toBe('Inline deps.');
+  });
+});
+
+describe('PostPage end matter', () => {
+  const post = () => posts.find('uv-scripts')!;
+
+  it('links the newer and older post and always shows the author block', () => {
+    const root = render(PostPage, {
+      post: post(),
+      backHref: '/blog?kind=til',
+      backLabel: 'All TIL notes',
+      config: {
+        ...blog.config,
+        author: { bio: 'Writes about data.', links: [{ label: 'Site', href: '/' }] },
+      },
+      neighbours: {
+        newer: { path: '/blog/n', title: 'Newer one', kind: 'til' },
+        older: { path: '/blog/o', title: 'Older one', kind: 'til' },
+      },
+    });
+    const nav = root.querySelector('nav[aria-label="More posts"]')!;
+    expect(hrefs(nav)).toEqual(['/blog/o', '/blog/n']);
+    expect(text(nav)).toContain('Older one');
+    const author = root.querySelector('.blog-author')!;
+    expect(text(author.querySelector('.blog-author-name'))).toBe('Written by Sam');
+    expect(text(author)).toContain('Writes about data.');
+    expect(hrefs(author)).toEqual(['/', '/feed.xml']);
+    expect(hrefs(root, 'a.blog-return')).toEqual(['/blog?kind=til']);
+  });
+
+  it('has no dead end without neighbours or a bio', () => {
+    const root = render(PostPage, {
+      post: post(),
+      backHref: '/blog',
+      backLabel: 'Back',
+      config: blog.config,
+    });
+    expect(root.querySelector('nav[aria-label="More posts"]')).toBeNull();
+    expect(root.querySelector('.blog-author-bio')).toBeNull();
+    expect(hrefs(root.querySelector('.blog-author')!)).toEqual(['/feed.xml']);
+    expect(hrefs(root, 'a.blog-return')).toEqual(['/blog']);
   });
 });
 

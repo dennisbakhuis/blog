@@ -1,6 +1,7 @@
 /** The list page's server load. */
 import type { Blog } from '../core/blog.js';
 import type { BlogListData } from '../core/load.js';
+import { neighbours, type PostNeighbours } from '../core/posts.js';
 
 /**
  * Posts for `?kind=` and `?tag=`, with the tag counts of the kind. An unknown
@@ -17,4 +18,9 @@ export async function loadBlogList(blog: Blog, url: URL): Promise<BlogListData> 
     tag,
     kind,
   };
+}
+
+/** The newer and older post of a post's kind, for the link pair under it. A server load only. */
+export async function loadPostNeighbours(blog: Blog, slug: string): Promise<PostNeighbours> {
+  return neighbours((await blog.posts()).all, slug);
 }

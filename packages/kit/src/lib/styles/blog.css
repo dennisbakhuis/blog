@@ -18,28 +18,25 @@
   max-width: var(--blog-container-narrow);
 }
 
-:where(.blog) .blog-kicker {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 14px;
-  font-family: var(--blog-font-mono);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--blog-color-accent);
-}
-:where(.blog) .blog-kicker::before {
-  content: '';
-  width: 22px;
-  height: 1px;
-  background: currentColor;
-  opacity: 0.7;
+:where(.blog) {
+  /*
+   * Code colours: the Shiki `css-variables` theme reads these. Tints of chart blue and
+   * green on the ink panel, every one >= 4.5:1 on `--blog-color-code-bg`; never magenta.
+   */
+  --blog-code-foreground: var(--blog-color-code-text);
+  --blog-code-background: var(--blog-color-code-bg);
+  --blog-code-token-keyword: #8fd3f4;
+  --blog-code-token-function: #ffffff;
+  --blog-code-token-parameter: #d3e2ec;
+  --blog-code-token-constant: #7fc3ec;
+  --blog-code-token-string: #a6efc4;
+  --blog-code-token-string-expression: #a6efc4;
+  --blog-code-token-comment: #9fb7c8;
+  --blog-code-token-punctuation: #c3d4df;
+  --blog-code-token-link: #8fd3f4;
 }
 
 :where(.blog) .blog-num {
-  font-family: var(--blog-font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -48,71 +45,77 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.75rem 1.35rem;
-  border-radius: 999px;
-  border: 1px solid transparent;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: var(--blog-radius);
+  border: var(--blog-rule-hair) solid transparent;
   font-family: var(--blog-font-display);
+  font-stretch: var(--blog-ui-wdth);
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: var(--blog-text-sm);
   line-height: 1.2;
   text-decoration: none;
+  cursor: pointer;
   transition:
-    background 0.15s ease,
+    background-color 0.15s ease,
     color 0.15s ease,
-    border-color 0.15s ease,
-    transform 0.15s ease;
-}
-:where(.blog) .blog-btn:hover {
-  transform: translateY(-1px);
+    border-color 0.15s ease;
 }
 :where(.blog) .blog-btn-ghost {
   background: transparent;
   color: var(--blog-color-text);
-  border-color: var(--blog-color-border-strong);
+  border-color: var(--blog-color-border-control);
 }
 :where(.blog) .blog-btn-ghost:hover {
+  background: var(--blog-color-accent-soft);
   border-color: var(--blog-color-accent);
-  color: var(--blog-color-accent);
+  color: var(--blog-color-accent-strong);
 }
 :where(.blog) .blog-btn-sm {
-  padding: 0.45rem 0.9rem;
-  font-size: 0.85rem;
+  min-height: 36px;
+  padding: 0.35rem 0.8rem;
+  font-size: var(--blog-text-label);
 }
 
 :where(.blog) .blog-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-family: var(--blog-font-mono);
-  font-size: 11.5px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--blog-color-text);
-  background: var(--blog-color-surface-2);
-  border: 1px solid var(--blog-color-border);
+  font-size: var(--blog-text-label);
+  font-style: italic;
+  color: var(--blog-color-text-muted);
+  text-decoration: none;
   white-space: nowrap;
 }
-:where(.blog) .blog-tag::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--blog-color-text-muted);
+:where(.blog) .blog-tag:is(a) {
+  color: var(--blog-color-link);
+  text-decoration: underline;
+  text-decoration-thickness: var(--blog-rule-hair);
+  text-underline-offset: 0.2em;
+}
+:where(.blog) .blog-tag:is(a):hover {
+  color: var(--blog-color-link-hover);
 }
 
 :where(.blog) .blog-prose {
-  font-size: 1.06rem;
-  line-height: 1.75;
+  max-width: 68ch;
+  font-size: var(--blog-text-base);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+:where(.blog) .blog-prose h2,
+:where(.blog) .blog-prose h3 {
+  font-family: var(--blog-font-display);
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
 }
 :where(.blog) .blog-prose h2 {
-  font-size: 1.6rem;
-  margin-top: 2.2em;
+  font-size: var(--blog-text-h3);
+  font-stretch: var(--blog-head-wdth);
+  margin: 2.2em 0 0.6em;
 }
 :where(.blog) .blog-prose h3 {
-  font-size: 1.25rem;
-  margin-top: 1.8em;
+  font-size: var(--blog-text-lede);
+  font-stretch: var(--blog-h3-wdth);
+  margin: 1.8em 0 0.5em;
 }
 :where(.blog) .blog-prose p,
 :where(.blog) .blog-prose ul,
@@ -122,46 +125,63 @@
 :where(.blog) .blog-prose li {
   margin-bottom: 0.35em;
 }
+:where(.blog) .blog-prose a {
+  color: var(--blog-color-link);
+  text-decoration-thickness: var(--blog-rule-hair);
+  text-underline-offset: 0.2em;
+}
+:where(.blog) .blog-prose a:hover {
+  color: var(--blog-color-link-hover);
+}
 :where(.blog) .blog-prose blockquote {
   margin: 1.5em 0;
   padding: 0.2em 0 0.2em 1.2em;
-  border-left: 3px solid var(--blog-color-accent);
+  border-left: var(--blog-rule-ink) solid var(--blog-color-border-strong);
   color: var(--blog-color-text-muted);
 }
 :where(.blog) .blog-prose pre {
   margin: 1.5em 0;
   padding: 1rem 1.2rem;
   border-radius: var(--blog-radius);
-  border: 1px solid var(--blog-color-border);
+  border: var(--blog-rule-hair) solid var(--blog-color-border);
   overflow-x: auto;
-  font-size: 0.9rem;
+  font-family: var(--blog-font-mono);
+  font-size: var(--blog-text-sm);
   line-height: 1.6;
+  color: var(--blog-color-code-text);
   background: var(--blog-color-code-bg) !important;
+}
+:where(.blog) .blog-prose pre code {
+  font-family: inherit;
 }
 :where(.blog) .blog-prose :not(pre) > code {
   padding: 0.1em 0.4em;
-  border-radius: 4px;
+  border-radius: var(--blog-radius-sm);
   background: var(--blog-color-surface-2);
+  font-family: var(--blog-font-mono);
   font-size: 0.9em;
 }
 :where(.blog) .blog-prose img {
+  max-width: 100%;
+  height: auto;
   border-radius: var(--blog-radius);
   margin: 1.5em 0;
 }
 :where(.blog) .blog-prose hr {
   border: none;
-  border-top: 1px solid var(--blog-color-border);
+  border-top: var(--blog-rule-hair) solid var(--blog-color-border);
   margin: 2.5em 0;
 }
 :where(.blog) .blog-prose table {
   width: 100%;
   border-collapse: collapse;
   margin: 1.5em 0;
-  font-size: 0.95rem;
+  font-size: var(--blog-text-sm);
+  font-variant-numeric: tabular-nums;
 }
 :where(.blog) .blog-prose th,
 :where(.blog) .blog-prose td {
   padding: 0.5em 0.75em;
-  border-bottom: 1px solid var(--blog-color-border);
+  border-bottom: var(--blog-rule-hair) solid var(--blog-color-border);
   text-align: left;
 }

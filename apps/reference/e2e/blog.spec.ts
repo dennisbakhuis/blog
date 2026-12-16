@@ -31,16 +31,16 @@ test('the kind and tag filters work from the URL and from the sidebar', async ({
 
   await open(page, '/blog');
   await page
+    .getByRole('navigation', { name: 'Filter by tag' })
+    .getByRole('link', { name: /^python/ })
+    .click();
+  await expect(page).toHaveURL(/\/blog\?tag=python$/);
+  await page
     .getByRole('navigation', { name: 'Kind of post' })
     .getByRole('link', { name: 'Articles' })
     .click();
-  await expect(page).toHaveURL(/\/blog\?kind=blog$/);
-  await page
-    .getByRole('navigation', { name: 'Filter by tag' })
-    .getByRole('link', { name: /^tools/ })
-    .click();
-  await expect(page).toHaveURL(/\/blog\?kind=blog&tag=tools$/);
-  await expect(page.locator('.blog-count-line')).toHaveText('1 post · articles · tools');
+  await expect(page).toHaveURL(/\/blog\?kind=blog&tag=python$/);
+  await expect(page.locator('.blog-count-line')).toHaveText('1 post · articles · python');
   await page.getByRole('link', { name: 'Clear' }).click();
   await expect(page).toHaveURL(/\/blog$/);
 });
@@ -97,10 +97,9 @@ test('Tab reaches the kinds, the tags, the RSS link and the posts in order', asy
 test('a post renders its body, cross-links, highlighted code and JSON-LD', async ({ page }) => {
   await open(page, '/blog/measuring-before-optimising');
   await expect(page).toHaveTitle('Measuring before optimising — Reference blog');
-  await expect(page.getByRole('link', { name: 'All writing', exact: true })).toHaveAttribute(
-    'href',
-    '/blog',
-  );
+  await expect(
+    page.getByRole('link', { name: 'All writing', exact: true }).first(),
+  ).toHaveAttribute('href', '/blog');
   await expect(page.getByRole('link', { name: 'demo #42' })).toHaveAttribute('href', '/demo/42');
   await expect(page.getByRole('link', { name: 'first attempt' })).toHaveAttribute(
     'href',
@@ -116,15 +115,43 @@ test('a post renders its body, cross-links, highlighted code and JSON-LD', async
   expect(ld.url).toBe(`${SITE_URL}/blog/measuring-before-optimising`);
 });
 
+test('a post ends with its neighbours, the author and a way back', async ({ page }) => {
+  await open(page, '/blog/measuring-before-optimising');
+  const nav = page.getByRole('navigation', { name: 'More posts' });
+  await expect(nav.getByRole('link')).not.toHaveCount(0);
+  await expect(page.locator('.blog-author')).toContainText('Written by Sam Example');
+  await expect(page.locator('.blog-author').getByRole('link', { name: 'RSS feed' })).toBeVisible();
+  await expect(page.locator('a.blog-return')).toHaveAttribute('href', '/blog');
+});
+
+test('code reads on the ink panel through the CSS-variables theme', async ({ page }) => {
+  await open(page, '/blog/measuring-before-optimising');
+  const colours = await page
+    .locator('pre.shiki span[style]')
+    .evaluateAll((els) => [...new Set(els.map((el) => getComputedStyle(el).color))]);
+  expect(colours.length).toBeGreaterThan(1);
+  await expect(page.locator('pre.shiki')).toHaveCSS(
+    'background-color',
+    /rgb\(13, 34, 51\)|rgb\(11, 44, 66\)/,
+  );
+});
+
+test('on a phone the filters start collapsed', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, '/blog');
+  await expect(page.getByRole('complementary', { name: 'Filters' })).toBeHidden();
+  await page.getByRole('button', { name: 'Filters' }).click();
+  await expect(page.getByRole('navigation', { name: 'Kind of post' })).toBeVisible();
+});
+
 test('a TIL note goes back to the TIL list', async ({ page }) => {
   await open(page, '/blog/git-switch-dash');
   await expect(page).toHaveTitle(
     'TIL: git switch - goes back to the previous branch — Reference blog',
   );
-  await expect(page.getByRole('link', { name: 'All TIL notes', exact: true })).toHaveAttribute(
-    'href',
-    '/blog?kind=til',
-  );
+  await expect(
+    page.getByRole('link', { name: 'All TIL notes', exact: true }).first(),
+  ).toHaveAttribute('href', '/blog?kind=til');
   await expect(page.getByRole('link', { name: 'git', exact: true })).toHaveAttribute(
     'href',
     '/blog?kind=til&tag=git',
