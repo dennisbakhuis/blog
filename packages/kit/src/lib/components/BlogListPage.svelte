@@ -6,7 +6,7 @@
   or hide it, remembered in localStorage under `config.localStorageKey`.
 -->
 <script lang="ts">
-  import { onMount, type Snippet } from 'svelte';
+  import { onMount, tick, type Snippet } from 'svelte';
   import {
     createUrls,
     kindDef,
@@ -33,20 +33,58 @@
   const ui = $derived(config.copy.ui);
   const kinds = $derived([{ kind: null, plural: ui.everything }, ...config.kinds]);
 
+  const uid = $props.id();
+  const sidebarId = `blog-filters-${uid}`;
+
+  const PHONE_QUERY = '(max-width: 800px)';
+
   type Mode = 'auto' | 'shown' | 'hidden';
   let mode = $state<Mode>('auto');
   let scrollY = $state(0);
-  const visible = $derived(mode === 'shown' || (mode === 'auto' && scrollY < 140));
+  let mounted = $state(false);
+  let phone = $state(false);
+  let phoneOpen = $state(false);
+  let sidebar = $state<HTMLElement>();
+  let toggle = $state<HTMLButtonElement>();
+  const visible = $derived(
+    phone ? phoneOpen : mode === 'shown' || (mode === 'auto' && scrollY < 140),
+  );
   const activeCount = $derived((data.kind ? 1 : 0) + (data.tag ? 1 : 0));
+  const shownTags = $derived(
+    data.tags.filter(({ tag, count }) => count >= config.minTagPosts || tag === data.tag),
+  );
 
   onMount(() => {
+    mounted = true;
+    let cleanup: (() => void) | undefined;
+    const query = typeof matchMedia === 'function' ? matchMedia(PHONE_QUERY) : null;
+    if (query) {
+      phone = query.matches;
+      const onChange = (event: MediaQueryListEvent) => (phone = event.matches);
+      query.addEventListener('change', onChange);
+      cleanup = () => query.removeEventListener('change', onChange);
+    }
     try {
       const stored = localStorage.getItem(config.localStorageKey);
       if (stored === 'hidden' || stored === 'shown') mode = stored;
     } catch {
       // storage unavailable, keep the default
     }
+    return cleanup;
   });
+
+  async function setOpen(open: boolean, moveFocus = true) {
+    if (phone) phoneOpen = open;
+    else setMode(open ? 'shown' : 'hidden');
+    if (!moveFocus) return;
+    await tick();
+    if (open) sidebar?.querySelector<HTMLElement>('nav a')?.focus();
+    else toggle?.focus();
+  }
+
+  function onToggle() {
+    setOpen(!visible, !visible || sidebar?.contains(document.activeElement) === true);
+  }
 
   function setMode(next: Mode) {
     mode = next;
@@ -60,10 +98,20 @@
 
 <svelte:window bind:scrollY />
 
+<svelte:head>
+  <noscript>
+    <style>
+      .blog-sidebar.pending {
+        max-height: none;
+        opacity: 1;
+      }
+    </style>
+  </noscript>
+</svelte:head>
+
 <section class="blog blog-page blog-container" class:with-sidebar={visible}>
   <header class="blog-head">
     <div>
-      <p class="blog-kicker">{config.copy.kicker}</p>
       <h1>{listTitle(config, data.kind)}</h1>
       <p class="blog-lede">
         {#if lede}{@render lede()}{:else}{config.copy.lede}{/if}
@@ -73,8 +121,11 @@
 
   <div class="blog-layout">
     <aside
+      id={sidebarId}
+      bind:this={sidebar}
       class="blog-sidebar"
       class:visible
+      class:pending={!mounted}
       aria-label={ui.filters}
       aria-hidden={!visible}
       inert={!visible}
@@ -85,31 +136,38 @@
           <button
             type="button"
             class="blog-btn blog-btn-ghost blog-btn-sm"
-            onclick={() => setMode('hidden')}>{ui.hide}</button
+            onclick={() => setOpen(false)}>{ui.hide}</button
           >
         </div>
 
-        <p class="blog-group-label">{ui.kind}</p>
+        <h2 class="blog-group-label">{ui.kind}</h2>
         <nav class="blog-kinds" aria-label={ui.kindNav}>
           {#each kinds as k (k.kind ?? 'all')}
             <a
               class="blog-kind"
               class:active={data.kind === k.kind}
+              aria-current={data.kind === k.kind ? 'page' : undefined}
               href={urls.list({ kind: k.kind, tag: data.tag })}>{k.plural}</a
             >
           {/each}
         </nav>
 
-        {#if data.tags.length}
-          <p class="blog-group-label">{ui.tags}</p>
+        {#if shownTags.length}
+          <h2 class="blog-group-label">{ui.tags}</h2>
           <nav class="blog-tags" aria-label={ui.tagNav}>
-            <a class="blog-tag-row" class:active={!data.tag} href={urls.list({ kind: data.kind })}>
+            <a
+              class="blog-tag-row"
+              class:active={!data.tag}
+              aria-current={!data.tag ? 'page' : undefined}
+              href={urls.list({ kind: data.kind })}
+            >
               <span>{ui.allTags}</span>
             </a>
-            {#each data.tags as { tag, count } (tag)}
+            {#each shownTags as { tag, count } (tag)}
               <a
                 class="blog-tag-row"
                 class:active={data.tag === tag}
+                aria-current={data.tag === tag ? 'page' : undefined}
                 href={urls.list({ kind: data.kind, tag })}
               >
                 <span>{tag}</span>
@@ -128,15 +186,17 @@
         <p class="blog-count-line blog-num">
           {data.posts.length}
           {data.posts.length === 1 ? ui.post : ui.posts}{data.kind
-            ? ` · ${kindDef(config, data.kind)?.plural.toLowerCase()}`
+            ? ` · ${kindDef(config, data.kind)?.plural}`
             : ''}{data.tag ? ` · ${data.tag}` : ''}
         </p>
-        {#if !visible}
+        {#if mounted}
           <button
             type="button"
-            class="blog-btn blog-btn-ghost blog-btn-sm"
-            onclick={() => setMode('shown')}
-            >{ui.filters}{activeCount ? ` (${activeCount})` : ''}</button
+            class="blog-btn blog-btn-ghost blog-btn-sm blog-filters-toggle"
+            bind:this={toggle}
+            aria-expanded={visible}
+            aria-controls={sidebarId}
+            onclick={onToggle}>{ui.filters}{activeCount ? ` (${activeCount})` : ''}</button
           >
         {/if}
         {#if activeCount}
@@ -161,13 +221,19 @@
     max-width: 720px;
   }
   h1 {
-    font-size: clamp(34px, 5vw, 52px);
+    font-family: var(--blog-font-display);
+    font-stretch: var(--blog-head-wdth);
+    font-size: var(--blog-text-h1);
+    line-height: 1.1;
+    text-wrap: balance;
   }
   .blog-lede {
     color: var(--blog-color-text-muted);
-    font-size: 1.1rem;
+    font-size: var(--blog-text-lede);
+    line-height: 1.5;
     max-width: 56ch;
     margin-bottom: 8px;
+    text-wrap: pretty;
   }
   .blog-layout {
     display: grid;
@@ -213,16 +279,18 @@
   }
   .blog-sidebar-title {
     font-family: var(--blog-font-display);
+    font-stretch: var(--blog-ui-wdth);
     font-weight: 600;
-    font-size: 15px;
+    font-size: var(--blog-text-sm);
   }
   .blog-group-label {
-    font-family: var(--blog-font-mono);
-    font-size: 10.5px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--blog-color-text-muted);
-    margin: 10px 0 2px;
+    font-family: var(--blog-font-display);
+    font-stretch: var(--blog-ui-wdth);
+    font-size: var(--blog-text-label);
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--blog-color-text);
+    margin: 14px 0 2px;
   }
   .blog-kinds,
   .blog-tags {
@@ -236,10 +304,11 @@
     justify-content: space-between;
     align-items: center;
     gap: 8px;
+    min-height: 36px;
     padding: 6px 10px;
     border-radius: var(--blog-radius-sm);
     text-decoration: none;
-    font-size: 14px;
+    font-size: var(--blog-text-sm);
     color: var(--blog-color-text-muted);
   }
   .blog-kind:hover,
@@ -249,26 +318,24 @@
   }
   .blog-kind.active,
   .blog-tag-row.active {
-    background: var(--blog-color-accent-soft);
-    color: var(--blog-color-accent);
-    font-weight: 500;
+    background: var(--blog-color-accent2-soft);
+    color: var(--blog-color-accent2-ink);
+    font-weight: 600;
   }
   .blog-tags {
     max-height: 50vh;
     overflow-y: auto;
   }
   .blog-count {
-    font-size: 12px;
-    opacity: 0.7;
+    font-size: var(--blog-text-label);
   }
   .blog-rss {
     margin-top: 14px;
-    font-size: 13px;
-    color: var(--blog-color-text-faint);
-    text-decoration: none;
+    font-size: var(--blog-text-label);
+    color: var(--blog-color-link);
   }
   .blog-rss:hover {
-    color: var(--blog-color-accent);
+    color: var(--blog-color-link-hover);
   }
   .blog-main {
     min-width: 0;
@@ -283,12 +350,12 @@
   }
   .blog-count-line {
     margin: 0;
-    font-size: 13px;
-    color: var(--blog-color-text-faint);
+    font-size: var(--blog-text-label);
+    color: var(--blog-color-text-muted);
   }
   .blog-clear {
-    font-size: 13px;
-    color: var(--blog-color-text-muted);
+    font-size: var(--blog-text-label);
+    color: var(--blog-color-link);
   }
   @media (max-width: 800px) {
     .blog-layout,
@@ -307,10 +374,14 @@
     .blog-sidebar.visible {
       max-height: 80vh;
     }
+    .blog-sidebar.pending {
+      max-height: 0;
+      opacity: 0;
+    }
     .blog-sidebar-inner {
       width: 100%;
       padding: 20px 0 8px;
-      border-bottom: 1px solid var(--blog-color-border);
+      border-bottom: var(--blog-rule-hair) solid var(--blog-color-border);
     }
     .blog-kinds {
       flex-direction: row;
@@ -323,8 +394,19 @@
       gap: 4px;
       max-height: none;
     }
+    .blog-kind,
     .blog-tag-row {
-      border: 1px solid var(--blog-color-border);
+      min-height: 44px;
+      border: var(--blog-rule-hair) solid var(--blog-color-border);
+    }
+    .blog-count {
+      margin-left: 2px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .blog-layout,
+    .blog-sidebar {
+      transition: none;
     }
   }
 </style>

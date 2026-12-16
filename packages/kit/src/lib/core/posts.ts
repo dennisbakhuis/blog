@@ -54,6 +54,12 @@ export type PostSummary = {
   kind: string;
 };
 
+/** A link to another post. */
+export type PostLink = { path: string; title: string; kind: string };
+
+/** The posts next to one in time, of the same kind; either is absent at the ends. */
+export type PostNeighbours = { newer?: PostLink; older?: PostLink };
+
 export type TagCount = { tag: string; count: number };
 
 export type Posts = {
@@ -145,6 +151,20 @@ export function countTags(posts: { tags: string[] }[]): TagCount[] {
   return [...counts.entries()]
     .map(([tag, count]) => ({ tag, count }))
     .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+}
+
+/**
+ * The newer and older post of the same kind as the one with `slug`, skipping
+ * posts published elsewhere. Needs every post, so call it from a server load.
+ */
+export function neighbours(posts: Post[], slug: string): PostNeighbours {
+  const current = posts.find((p) => p.slug === slug);
+  if (!current) return {};
+  const siblings = posts.filter((p) => p.kind === current.kind && (!p.external || p === current));
+  const at = siblings.indexOf(current);
+  const link = (p: Post | undefined): PostLink | undefined =>
+    p && { path: p.path, title: p.title, kind: p.kind };
+  return { newer: link(siblings[at - 1]), older: link(siblings[at + 1]) };
 }
 
 export function summarise(post: Post): PostSummary {

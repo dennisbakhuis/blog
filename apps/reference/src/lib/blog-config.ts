@@ -34,7 +34,6 @@ export const blogConfig = resolveConfig({
     },
   ],
   copy: {
-    kicker: 'Blog',
     title: 'Writing',
     kindTitles: { til: 'Today I learned' },
     // Plain text; the list page passes markup (an <abbr>) as its `lede` snippet instead.
@@ -47,6 +46,13 @@ export const blogConfig = resolveConfig({
     kindBackLabels: { til: 'All TIL notes' },
     // Interface strings; any left out keep the English defaults.
     ui: { latestTitle: 'Latest posts' },
+  },
+  // A filter entry for a tag once this many posts carry it. Default.
+  minTagPosts: 2,
+  // The author block under every post: one line and links (the feed link is always added).
+  author: {
+    bio: 'Sam writes sample posts to exercise the kit.',
+    links: [{ label: 'Home', href: '/' }],
   },
   // Remembers whether the visitor pinned or hid the filter sidebar. Default.
   localStorageKey: 'blog-filters',

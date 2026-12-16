@@ -117,8 +117,8 @@ type BlogConfig = {
   `[a-z0-9-]+`, case-insensitive.
 - `splitShortcodes(value, resolvers)`, `resolveShortcode(resolvers, kind, ref, text)`,
   `prettifySlug(slug)` (capitalises each `-`-separated word; does not lower-case).
-- `shikiHighlighter(theme = 'github-dark-default')`: the mdsvex highlighter; unknown languages
-  render as plain text; output is escaped for Svelte's `{@html \`…\`}`.
+- `shikiHighlighter(theme = 'css-variables')`: the mdsvex highlighter; unknown languages
+  render as plain text; the default `css-variables` theme reads `--blog-code-*` (see the kit README); output is escaped for Svelte's `{@html \`…\`}`.
 
 ## `@blog/kit/server`
 

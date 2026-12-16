@@ -6,6 +6,7 @@
 <script lang="ts">
   import { DEFAULT_CONFIG, createUrls, kindLabel, type BlogConfig } from '../core/config.js';
   import { formatDate } from '../core/format.js';
+  import Arrow from '../components/Arrow.svelte';
   import type { WritingItem } from './latest.js';
 
   let {
@@ -27,7 +28,7 @@
 <div class="blog blog-tile">
   <div class="blog-tile-head">
     <span class="blog-tile-title">{title}</span>
-    <a class="blog-tile-link" {href}>{linkLabel}</a>
+    <a class="blog-tile-link" {href}>{linkLabel} <Arrow /></a>
   </div>
   <ul class="blog-tile-list">
     {#each posts as post (post.path)}
@@ -57,18 +58,18 @@
   }
   .blog-tile-title {
     font-family: var(--blog-font-display);
-    font-size: 22px;
+    font-size: var(--blog-text-h3);
+    font-stretch: var(--blog-h3-wdth);
     font-weight: 600;
   }
   .blog-tile-link {
-    font-size: 13px;
-    opacity: 0.7;
-    font-family: var(--blog-font-mono);
+    font-size: var(--blog-text-label);
+    color: var(--blog-color-link);
     text-decoration: none;
   }
   .blog-tile-link:hover {
-    opacity: 1;
-    color: var(--blog-color-accent);
+    color: var(--blog-color-link-hover);
+    text-decoration: underline;
   }
   .blog-tile-list {
     list-style: none;
@@ -89,20 +90,18 @@
     color: var(--blog-color-accent);
   }
   .blog-tile-kind {
-    font-family: var(--blog-font-mono);
-    font-size: 10.5px;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    opacity: 0.6;
-    padding-top: 3px;
+    font-size: var(--blog-text-label);
+    font-style: italic;
+    color: var(--blog-color-text-muted);
+    padding-top: 2px;
   }
   .blog-tile-post-title {
-    font-size: 15px;
+    font-size: var(--blog-text-sm);
     line-height: 1.35;
   }
   .blog-tile-date {
     grid-column: 2;
-    font-size: 12px;
-    opacity: 0.55;
+    font-size: var(--blog-text-label);
+    color: var(--blog-color-text-muted);
   }
 </style>

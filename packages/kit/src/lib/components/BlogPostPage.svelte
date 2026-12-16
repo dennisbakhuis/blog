@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
   import { createUrls, type BlogConfig, type BlogUrls } from '../core/config.js';
-  import type { Post } from '../core/posts.js';
+  import type { Post, PostNeighbours } from '../core/posts.js';
   import { articleLd, jsonLdScript } from '../core/seo.js';
   import PostPage from './PostPage.svelte';
 
@@ -14,11 +14,14 @@
     post,
     config,
     urls = createUrls(config),
+    neighbours,
     tagHref,
   }: {
     post: Post;
     config: BlogConfig;
     urls?: BlogUrls;
+    /** The newer and older post, from `loadPostNeighbours` in a server load; omit for none. */
+    neighbours?: PostNeighbours;
     /** Link of a tag on the post; defaults to the back list filtered by the tag. */
     tagHref?: (tag: string, backHref: string) => string;
   } = $props();
@@ -36,4 +39,4 @@
   );
 </script>
 
-<PostPage {post} {backHref} {backLabel} {jsonLd} {config} tagHref={tagLink} />
+<PostPage {post} {backHref} {backLabel} {jsonLd} {config} {neighbours} tagHref={tagLink} />

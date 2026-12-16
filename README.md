@@ -5,7 +5,7 @@ page, an RSS feed, sitemap entries, a home-page tile and the markdown pipeline (
 `[[kind:ref]]` cross-links). Your posts stay markdown files in your own repository; the kit
 turns them into pages.
 
-**Status:** 0.2.0 (`@blog/kit`, see [CHANGELOG.md](CHANGELOG.md)), not yet published to npm;
+**Status:** 0.3.0 (`@blog/kit`, see [CHANGELOG.md](CHANGELOG.md)), not yet published to npm;
 consumers vendor the kit as a packed tarball (`cd packages/kit && pnpm pack`, which builds
 first).
 

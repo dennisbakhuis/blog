@@ -6,6 +6,7 @@ import {
   createPosts,
   isoDate,
   locate,
+  neighbours,
   readingMinutes,
   slugOf,
   toPost,
@@ -143,5 +144,20 @@ describe('post helpers', () => {
     expect(readingMinutes(10)).toBe(1);
     expect(readingMinutes(660)).toBe(3);
     expect(readingMinutes(undefined)).toBe(3);
+  });
+});
+
+describe('neighbours', () => {
+  it('finds the newer and older post of the same kind', () => {
+    expect(neighbours(posts.all, 'uv-scripts')).toEqual({
+      newer: undefined,
+      older: { path: '/blog/no-meta', title: 'no-meta', kind: 'til' },
+    });
+    expect(neighbours(posts.all, 'no-meta').newer?.path).toBe('/blog/uv-scripts');
+  });
+
+  it('skips posts published elsewhere and ignores unknown slugs', () => {
+    expect(neighbours(posts.all, 'first-article')).toEqual({ newer: undefined, older: undefined });
+    expect(neighbours(posts.all, 'nope')).toEqual({});
   });
 });
