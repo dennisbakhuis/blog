@@ -3,7 +3,7 @@
  * default where this site keeps it. Client safe and free of post modules, so
  * the list page can import it without shipping the posts.
  */
-import { env } from '$env/dynamic/public';
+import { PUBLIC_SITE_URL } from '$app/env/public';
 import { createUrls, resolveConfig } from '@blog/kit/core';
 
 export const blogConfig = resolveConfig({
@@ -12,7 +12,7 @@ export const blogConfig = resolveConfig({
   feedPath: '/feed.xml',
   siteName: 'Reference blog',
   // Public origin for the feed and JSON-LD; the E2E run sets PUBLIC_SITE_URL to its own port.
-  siteUrl: env.PUBLIC_SITE_URL ?? 'http://localhost:5376',
+  siteUrl: PUBLIC_SITE_URL ?? 'http://localhost:5376',
   authorName: 'Sam Example',
   // Ends every page title: `<title> — Reference blog`.
   titleSuffix: 'Reference blog',

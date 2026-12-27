@@ -1,11 +1,13 @@
+import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vitest/config';
 
 // Component tests mount Svelte in jsdom, which needs the browser build of
 // the runtime rather than the server one Vitest resolves by default; the
 // feed and SSR tests opt back into the server build per file.
 export default defineConfig({
-  plugins: [sveltekit()],
+  plugins: [sveltekit({ preprocess: vitePreprocess(), adapter: adapter() })],
   resolve: process.env.VITEST ? { conditions: ['browser'] } : undefined,
   test: {
     environment: 'jsdom',

@@ -32,7 +32,7 @@ export type CreateBlogOptions = {
   config?: BlogConfigInput;
   /** The site's lazy markdown loaders by kind: `{ blog: import.meta.glob('/src/content/blog/*.md') }`. */
   sources: PostSources;
-  /** Show drafts; pass `dev` from `$app/environment`. */
+  /** Show drafts; pass `dev` from `$app/env`. */
   includeDrafts?: boolean;
 };
 

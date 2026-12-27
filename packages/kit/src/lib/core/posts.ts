@@ -79,13 +79,13 @@ export type Posts = {
 const DEFAULT_WORDS = 600;
 const WORDS_PER_MINUTE = 220;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-/** An unquoted YAML date after mdsvex serialised it: UTC midnight. */
+/** A YAML date after a frontmatter parser made it a Date and mdsvex serialised it: UTC midnight. */
 const YAML_DATE = /^(\d{4}-\d{2}-\d{2})T00:00:00(?:\.000)?Z$/;
 
 /**
- * A frontmatter date as `YYYY-MM-DD`, undefined when missing. YAML reads an
- * unquoted date as a Date at UTC midnight and mdsvex hands it over as that
- * Date or its JSON string (`2026-06-02T00:00:00.000Z`); either way its UTC
+ * A frontmatter date as `YYYY-MM-DD`, undefined when missing. mdsvex hands a
+ * date over as written; a site's own YAML parser may make it a Date at UTC
+ * midnight or its JSON string (`2026-06-02T00:00:00.000Z`), and then its UTC
  * calendar date is the one written in the file. Anything else throws, naming
  * the file.
  */
@@ -175,7 +175,7 @@ export function summarise(post: Post): PostSummary {
 export type CreatePostsOptions = {
   modules: PostModules;
   urls: BlogUrls;
-  /** Show posts marked `draft: true` (pass `dev` from `$app/environment`). */
+  /** Show posts marked `draft: true` (pass `dev` from `$app/env`). */
   includeDrafts?: boolean;
   /** The known kinds; defaults to the `modules` keys. */
   kinds?: BlogConfig['kinds'];

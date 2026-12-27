@@ -109,7 +109,7 @@
   </noscript>
 </svelte:head>
 
-<section class="blog blog-page blog-container" class:with-sidebar={visible}>
+<section class={['blog blog-page blog-container', { 'with-sidebar': visible }]}>
   <header class="blog-head">
     <div>
       <h1>{listTitle(config, data.kind)}</h1>
@@ -123,9 +123,7 @@
     <aside
       id={sidebarId}
       bind:this={sidebar}
-      class="blog-sidebar"
-      class:visible
-      class:pending={!mounted}
+      class={['blog-sidebar', { visible, pending: !mounted }]}
       aria-label={ui.filters}
       aria-hidden={!visible}
       inert={!visible}
@@ -136,19 +134,22 @@
           <button
             type="button"
             class="blog-btn blog-btn-ghost blog-btn-sm"
-            onclick={() => setOpen(false)}>{ui.hide}</button
+            onclick={() => setOpen(false)}
           >
+            {ui.hide}
+          </button>
         </div>
 
         <h2 class="blog-group-label">{ui.kind}</h2>
         <nav class="blog-kinds" aria-label={ui.kindNav}>
           {#each kinds as k (k.kind ?? 'all')}
             <a
-              class="blog-kind"
-              class:active={data.kind === k.kind}
+              class={['blog-kind', { active: data.kind === k.kind }]}
               aria-current={data.kind === k.kind ? 'page' : undefined}
-              href={urls.list({ kind: k.kind, tag: data.tag })}>{k.plural}</a
+              href={urls.list({ kind: k.kind, tag: data.tag })}
             >
+              {k.plural}
+            </a>
           {/each}
         </nav>
 
@@ -156,8 +157,7 @@
           <h2 class="blog-group-label">{ui.tags}</h2>
           <nav class="blog-tags" aria-label={ui.tagNav}>
             <a
-              class="blog-tag-row"
-              class:active={!data.tag}
+              class={['blog-tag-row', { active: !data.tag }]}
               aria-current={!data.tag ? 'page' : undefined}
               href={urls.list({ kind: data.kind })}
             >
@@ -165,8 +165,7 @@
             </a>
             {#each shownTags as { tag, count } (tag)}
               <a
-                class="blog-tag-row"
-                class:active={data.tag === tag}
+                class={['blog-tag-row', { active: data.tag === tag }]}
                 aria-current={data.tag === tag ? 'page' : undefined}
                 href={urls.list({ kind: data.kind, tag })}
               >
@@ -196,8 +195,10 @@
             bind:this={toggle}
             aria-expanded={visible}
             aria-controls={sidebarId}
-            onclick={onToggle}>{ui.filters}{activeCount ? ` (${activeCount})` : ''}</button
+            onclick={onToggle}
           >
+            {ui.filters}{activeCount ? ` (${activeCount})` : ''}
+          </button>
         {/if}
         {#if activeCount}
           <a class="blog-clear" href={urls.list()}>{ui.clear}</a>

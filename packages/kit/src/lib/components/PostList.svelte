@@ -37,25 +37,26 @@
 {#each byYear as group (group.year)}
   <section class="blog-year-group">
     <h2 class="blog-year blog-num">{group.year}</h2>
-    <ul class="blog-posts" class:compact>
+    <ul class={['blog-posts', { compact }]}>
       {#each group.items as post (post.path)}
         <li>
           <a class="blog-post-link" href={post.external ?? post.path}>
             <span class="blog-post-date blog-num">{formatDate(post.date)}</span>
             <span class="blog-post-main">
-              <span class="blog-post-title"
-                >{#if post.kind && badges.get(post.kind)}<span class="blog-kind-badge"
-                    >{badges.get(post.kind)}</span
-                  >{/if}{post.title}{#if post.external}<span aria-hidden="true">{EXTERNAL}</span
-                  >{/if}</span
-              >
+              <span class="blog-post-title">
+                {#if post.kind && badges.get(post.kind)}<span class="blog-kind-badge">
+                    {badges.get(post.kind)}
+                  </span>{/if}{post.title}{#if post.external}<span aria-hidden="true">
+                    {EXTERNAL}
+                  </span>{/if}
+              </span>
               {#if !compact}<!-- eslint-disable-next-line svelte/no-at-html-tags -- inlineCodeHtml escapes everything but its own code tags -->
                 <span class="blog-post-summary">{@html inlineCodeHtml(post.summary)}</span>{/if}
               <span class="blog-post-meta">
                 {#each post.tags as tag (tag)}<span class="blog-tag">{tag}</span>{/each}
-                {#if !compact}<span class="blog-reading blog-num"
-                    >{post.readingMinutes} {config.copy.ui.minutes}</span
-                  >{/if}
+                {#if !compact}<span class="blog-reading blog-num">
+                    {`${post.readingMinutes} ${config.copy.ui.minutes}`}
+                  </span>{/if}
               </span>
             </span>
           </a>

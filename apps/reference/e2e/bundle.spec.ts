@@ -3,11 +3,12 @@ import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 
 /*
- * What the production build ships to the browser: no trace of the draft, and
- * every post body in a chunk of its own.
+ * What the production build ships: no trace of the draft, neither to the
+ * browser nor on the server, and every post body in a chunk of its own.
  */
 
-const CLIENT = join(process.cwd(), 'build/client');
+const BUILD = join(process.cwd(), 'build');
+const CLIENT = join(BUILD, 'client');
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -20,6 +21,12 @@ const scripts = files(CLIENT)
   .filter((f) => f.endsWith('.js'))
   .map((path) => ({ path, text: readFileSync(path, 'utf8') }));
 
+const DRAFT = [
+  'This draft paragraph must never reach',
+  'A draft that only shows in development',
+  'a production build ships neither',
+];
+
 const BODIES = {
   measuring: '<code>seen</code> into a set made',
   plain: 'Links between notes are just relative paths.',
@@ -29,12 +36,15 @@ const BODIES = {
 
 test('the client build has no trace of the draft', () => {
   expect(scripts.length).toBeGreaterThan(0);
-  for (const needle of [
-    'This draft paragraph must never reach',
-    'A draft that only shows in development',
-    'a production build ships neither',
-  ])
+  for (const needle of DRAFT)
     expect(scripts.filter((s) => s.text.includes(needle)).map((s) => s.path)).toEqual([]);
+});
+
+test('no file of the build has a trace of the draft, source maps included', () => {
+  const texts = files(BUILD).map((path) => ({ path, text: readFileSync(path, 'utf8') }));
+  expect(texts.some((f) => !f.path.startsWith(CLIENT) && f.text.includes(BODIES.plain))).toBe(true);
+  for (const needle of DRAFT)
+    expect(texts.filter((f) => f.text.includes(needle)).map((f) => f.path)).toEqual([]);
 });
 
 test('each post body is in its own chunk', () => {

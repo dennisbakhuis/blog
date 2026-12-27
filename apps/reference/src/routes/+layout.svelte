@@ -1,10 +1,10 @@
 <script lang="ts">
   import '@blog/kit/styles/tokens.css';
   import '@blog/kit/styles/blog.css';
-  import '$lib/theme.css';
+  import '#lib/theme.css';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
-  import { blogConfig, blogUrls } from '$lib/blog-config';
+  import { blogConfig, blogUrls } from '#lib/blog-config.ts';
 
   let { children } = $props();
 

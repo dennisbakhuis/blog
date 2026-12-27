@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import { blogConfig, blogUrls } from '$lib/blog-config';
+  import { blogConfig, blogUrls } from '#lib/blog-config.ts';
 </script>
 
 <svelte:head>
