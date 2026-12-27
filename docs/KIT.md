@@ -1,6 +1,6 @@
 # `@blog/kit` API
 
-The kit renders a blog inside an existing SvelteKit 2 / Svelte 5 site from markdown files the
+The kit renders a blog inside an existing SvelteKit 3 / Svelte 5 site from markdown files the
 site keeps itself. `apps/reference` is a complete, minimal example of everything below.
 
 ## Entry points
@@ -9,7 +9,7 @@ site keeps itself. `apps/reference` is a complete, minimal example of everything
 | ------------------------------------ | --------------------------------------------------------------------- |
 | `@blog/kit`                          | `BlogListPage`, `BlogPostPage`, `PostList`, `PostPage`, `KIT_VERSION` |
 | `@blog/kit/core`                     | Config and URLs, posts, dates, SEO, `loadBlogPost`; client safe       |
-| `@blog/kit/config`                   | `blogPreprocess`, `BLOG_EXTENSIONS`, cross-links, Shiki; Node only    |
+| `@blog/kit/config`                   | `blogMarkdown`, `BLOG_EXTENSIONS`, cross-links, Shiki; Node only      |
 | `@blog/kit/server`                   | `loadBlogList`, `feedResponse`, `blogSitemapEntries`, redirects       |
 | `@blog/kit/widgets`                  | `WritingTile`, `loadLatestWriting`                                    |
 | `@blog/kit/styles/{tokens,blog}.css` | Theme tokens and the `.blog-*` classes                                |
@@ -103,22 +103,29 @@ type BlogConfig = {
 
 ## `@blog/kit/config` (Node only)
 
-- `blogPreprocess({ crosslinks?, shikiTheme?, mdsvex?, stripDrafts? })`: the mdsvex
-  preprocessor for `svelte.config.js`. `mdsvex` options are spread over the kit's; its
-  `remarkPlugins` run after the cross-links. `stripDrafts` (default: on when
-  `NODE_ENV=production`, i.e. `vite build`) compiles a `draft: true` file as an empty module
-  with only that flag, so a build ships neither its text nor its metadata.
-- `BLOG_EXTENSIONS = ['.md']`; `blogMdsvexOptions(options)`: the options without the wrapper.
-- `remarkCrosslinks(resolvers)`: `[[kind:ref]]` and `[[kind:ref|text]]` become links. A
-  resolver is `(ref, text) => { href, text? } | null`; the link text is the custom text, else
-  the resolver's text, else `prettifySlug` of the lower-cased ref. Custom text is plain text
-  (markdown inside it is not parsed). Kinds without a resolver and refs a resolver rejects stay
-  literal; code spans and shortcodes inside existing links are left alone. Refs match
-  `[a-z0-9-]+`, case-insensitive.
+- `blogMarkdown({ crosslinks?, shikiTheme?, mdsvex?, stripDrafts? }) → Plugin[]`: the Vite
+  plugins for `vite.config.ts`, before `sveltekit()`. `mdsvex` options are spread over the kit's;
+  its `plugins` run after the kit's. `stripDrafts` (default: on when `NODE_ENV=production`, i.e.
+  `vite build`) loads a `draft: true` file as an empty module with only that flag, so a build
+  ships neither its text nor its metadata, not in source maps either. Do not import posts with
+  mdsvex's `?metadata`, `?text` or `?data` queries or Vite's `?raw`: those read the file itself,
+  drafts included.
+- `BLOG_EXTENSIONS = ['.md']`: also for the `extensions` of `sveltekit()`.
+- `blogMdsvexOptions(options)`: the mdsvex options without the wrapper, so without cross-links
+  and draft stripping. The kit turns smart punctuation on, gives links to other sites
+  `rel="nofollow"` and leaves relative image URLs as written (`import_images: false`).
+- `remarkCrosslinks(resolvers) → (source) => source`: turns `[[kind:ref]]` and
+  `[[kind:ref|text]]` into markdown links, before mdsvex reads the post; `blogMarkdown` runs it
+  for you. A resolver is `(ref, text) => { href, text? } | null`; the link text is the custom
+  text, else the resolver's text, else `prettifySlug` of the lower-cased ref. Custom text is
+  plain text (markup inside it is not parsed). Kinds without a resolver and refs a resolver
+  rejects stay literal; code, attributes and shortcodes inside existing links are left alone, and
+  so is an escaped `\[[dive:1]]`. Refs match `[a-z0-9-]+`, case-insensitive.
 - `splitShortcodes(value, resolvers)`, `resolveShortcode(resolvers, kind, ref, text)`,
   `prettifySlug(slug)` (capitalises each `-`-separated word; does not lower-case).
-- `shikiHighlighter(theme = 'css-variables')`: the mdsvex highlighter; unknown languages
-  render as plain text; the default `css-variables` theme reads `--blog-code-*` (see the kit README); output is escaped for Svelte's `{@html \`…\`}`.
+- `shikiHighlighter(theme = 'css-variables')`: an mdsvex `highlight` function. Its `plugin`
+  loads the grammars and has to be in the mdsvex `plugins`. Unknown languages render as plain
+  text; the default `css-variables` theme reads `--blog-code-*` (see the kit README).
 
 ## `@blog/kit/server`
 
@@ -162,17 +169,17 @@ The page components' outermost element carries the `blog` class, the scope of th
 ```ts
 // src/routes/blog/+page.server.ts
 import { loadBlogList } from '@blog/kit/server';
-import { blog } from '$lib/blog';
+import { blog } from '#lib/blog.ts';
 export const load = ({ url }) => loadBlogList(blog, url);
 
 // src/routes/blog/[slug]/+page.ts
 import { loadBlogPost } from '@blog/kit/core';
-import { blog } from '$lib/blog';
+import { blog } from '#lib/blog.ts';
 export const load = ({ params }) => loadBlogPost(blog, params.slug);
 
 // src/routes/feed.xml/+server.ts
 import { feedResponse } from '@blog/kit/server';
-import { blog } from '$lib/blog';
+import { blog } from '#lib/blog.ts';
 export const GET = () => feedResponse(blog);
 ```
 
@@ -180,7 +187,7 @@ export const GET = () => feedResponse(blog);
 <!-- src/routes/blog/+page.svelte -->
 <script lang="ts">
   import { BlogListPage } from '@blog/kit';
-  import { blogConfig, blogUrls } from '$lib/blog-config';
+  import { blogConfig, blogUrls } from '#lib/blog-config.ts';
   let { data } = $props();
 </script>
 
@@ -193,7 +200,7 @@ export const GET = () => feedResponse(blog);
 ```
 
 The list page is a server load, so the browser never downloads post components for it; keep
-its component free of `$lib/blog`.
+its component free of `#lib/blog.ts`.
 
 ## Theming
 

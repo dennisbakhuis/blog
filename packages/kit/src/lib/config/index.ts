@@ -1,4 +1,4 @@
-/** Build-time markdown pipeline for `svelte.config.js`. Node only. */
+/** Build-time markdown pipeline for `vite.config.ts`. Node only. */
 export {
   prettifySlug,
   remarkCrosslinks,
@@ -8,10 +8,10 @@ export {
   type CrosslinkResolvers,
   type ResolvedLink,
 } from './crosslinks.js';
-export { DEFAULT_SHIKI_THEME, shikiHighlighter } from './highlight.js';
+export { DEFAULT_SHIKI_THEME, shikiHighlighter, type ShikiHighlighter } from './highlight.js';
 export {
   BLOG_EXTENSIONS,
+  blogMarkdown,
   blogMdsvexOptions,
-  blogPreprocess,
-  type BlogPreprocessOptions,
-} from './preprocess.js';
+  type BlogMarkdownOptions,
+} from './markdown.js';

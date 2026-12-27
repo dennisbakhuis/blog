@@ -2,7 +2,7 @@
  * The reference site's posts: its own markdown, handed to the kit as lazy
  * loaders so each post is its own chunk and a post page loads only its own.
  */
-import { dev } from '$app/environment';
+import { dev } from '$app/env';
 import { createBlog } from '@blog/kit/core';
 import { blogConfig } from './blog-config';
 

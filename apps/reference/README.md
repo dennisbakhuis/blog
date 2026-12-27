@@ -24,7 +24,7 @@ pnpm --filter reference e2e             # or `pnpm e2e` from the root
 `PUBLIC_SITE_URL` pointing at it. Tests wait for hydration (`html[data-hydrated]`, set by the
 layout), not for network silence. The suite runs axe on every page, the 404 page, the list with
 its sidebar hidden and scrolled away, at 1280 × 900 and 390 × 844 (no serious or critical
-violations, no console errors, no horizontal scroll), checks that the client build holds no
+violations, no console errors, no horizontal scroll), checks that the build, client and server, holds no
 trace of the draft and every post body in its own chunk, checks the kind and tag filters through the URL and the
 sidebar, the remembered sidebar state, the keyboard order (kinds, tags, RSS, posts), a post's
 cross-links, highlighted code and JSON-LD, the TIL back link, the home tile, that `feed.xml`

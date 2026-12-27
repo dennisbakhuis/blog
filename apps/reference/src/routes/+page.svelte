@@ -1,6 +1,6 @@
 <script lang="ts">
   import { WritingTile } from '@blog/kit/widgets';
-  import { blogConfig } from '$lib/blog-config';
+  import { blogConfig } from '#lib/blog-config.ts';
 
   let { data } = $props();
 </script>

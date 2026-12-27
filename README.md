@@ -5,19 +5,21 @@ page, an RSS feed, sitemap entries, a home-page tile and the markdown pipeline (
 `[[kind:ref]]` cross-links). Your posts stay markdown files in your own repository; the kit
 turns them into pages.
 
-**Status:** 0.3.0 (`@blog/kit`, see [CHANGELOG.md](CHANGELOG.md)), not yet published to npm;
+**Status:** 0.4.0 (`@blog/kit`, see [CHANGELOG.md](CHANGELOG.md)), not yet published to npm;
 consumers vendor the kit as a packed tarball (`cd packages/kit && pnpm pack`, which builds
 first).
 
 | Package          | What                                                                   | Where                 |
 | ---------------- | ---------------------------------------------------------------------- | --------------------- |
-| `packages/kit`   | `@blog/kit`: page components, loaders, feed, markdown pipeline, styles | Svelte 5, SvelteKit 2 |
+| `packages/kit`   | `@blog/kit`: page components, loaders, feed, markdown pipeline, styles | Svelte 5, SvelteKit 3 |
 | `apps/reference` | Minimal SvelteKit app with sample posts; dev playground and E2E target |                       |
 | `docs/`          | `KIT.md`: the API reference                                            |                       |
 
 Code is AGPL-3.0-only (see `LICENSE` and `NOTICE`); the sample posts in `apps/reference` are CC0.
 
 ## Quick start
+
+Needs Node 26.9 or later (`.nvmrc`) and pnpm.
 
 ```fish
 pnpm install
@@ -30,25 +32,31 @@ pnpm e2e
 ## Mounting it in a site
 
 ```sh
-pnpm add @blog/kit      # brings mdsvex and shiki; svelte and @sveltejs/kit are peers
+pnpm add @blog/kit      # brings mdsvex and shiki; svelte, @sveltejs/kit and vite are peers
 ```
 
-1. **Markdown pipeline** in `svelte.config.js`:
+1. **Markdown pipeline** in `vite.config.ts`, before `sveltekit()`:
 
-   ```js
-   import { BLOG_EXTENSIONS, blogPreprocess } from '@blog/kit/config';
+   ```ts
+   import { BLOG_EXTENSIONS, blogMarkdown } from '@blog/kit/config';
 
-   const crosslinks = { dive: (ref) => ({ href: `/dive/${ref}` }) };
+   const crosslinks = { dive: (ref: string) => ({ href: `/dive/${ref}` }) };
 
-   export default {
-     extensions: ['.svelte', ...BLOG_EXTENSIONS],
-     preprocess: [vitePreprocess(), blogPreprocess({ crosslinks })],
-     kit: { adapter: adapter() },
-   };
+   export default defineConfig({
+     plugins: [
+       blogMarkdown({ crosslinks }),
+       sveltekit({
+         extensions: ['.svelte', ...BLOG_EXTENSIONS],
+         preprocess: vitePreprocess(),
+         adapter: adapter(),
+       }),
+     ],
+   });
    ```
 
    Production builds replace drafts by an empty module, so neither their text nor their
-   metadata reaches the build.
+   metadata reaches the build. The posts may live outside the project; allow Vite to serve
+   them in development with `server.fs.allow`.
 
 2. **Config** without post modules (`src/lib/blog-config.ts`), importable anywhere:
 
@@ -68,9 +76,9 @@ pnpm add @blog/kit      # brings mdsvex and shiki; svelte and @sveltejs/kit are 
    kind. Each post becomes its own chunk; a post page loads only its own module.
 
    ```ts
-   import { dev } from '$app/environment';
+   import { dev } from '$app/env';
    import { createBlog } from '@blog/kit/core';
-   import { blogConfig } from './blog-config';
+   import { blogConfig } from './blog-config.ts';
 
    export const blog = createBlog({
      config: blogConfig,
@@ -111,6 +119,24 @@ Frontmatter: `title`, `date` (`YYYY-MM-DD`; anything else fails the build naming
 `tags`, `summary`, `words` (reading time at 220 words a minute), optional `updated`, `draft`,
 `external` (the list and the feed link out) and `cover` (passed through on the post for the
 site's own use; the kit does not render it).
+
+## Writing posts
+
+mdsvex 1 reads its own Markdown dialect. Most of it is ordinary Markdown, with these differences:
+
+| For        | Write                         | Not                                        |
+| ---------- | ----------------------------- | ------------------------------------------ |
+| Bold       | `*bold*`                      | `**bold**` (nests two `<strong>` elements) |
+| Italic     | `_italic_`                    | `*italic*` (that is bold)                  |
+| Heading    | `## Heading`                  | underlined with `===` or `---`             |
+| Code block | a fence of backticks          | `~~~`, or four spaces of indent            |
+| Line break | a backslash at the line's end | two spaces                                 |
+| Bare URL   | `<https://example.com>`       | `https://example.com` (stays text)         |
+| Em dash    | `—` or `---`                  | `--` (an en dash)                          |
+
+`npx @mdsvex/migrate --smartypants <posts>` rewrites posts written in ordinary Markdown in place.
+It also escapes the cross-links (`\[\[dive:1\]\]`), which turns them into plain text: take those
+backslashes out again.
 
 ## Host contract
 

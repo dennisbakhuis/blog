@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { compile } from 'mdsvex';
 import {
@@ -18,8 +19,7 @@ const resolvers: CrosslinkResolvers = {
 };
 
 async function render(source: string, using: CrosslinkResolvers = resolvers): Promise<string> {
-  const result = await compile(source, { remarkPlugins: [remarkCrosslinks(using)] });
-  return result?.code ?? '';
+  return compile(remarkCrosslinks(using)(source)).code;
 }
 
 describe('crosslinks', () => {
@@ -104,5 +104,45 @@ describe('crosslinks', () => {
     });
     expect(html).toContain('<a href="/x/1">1</a>');
     expect(html).toContain('[[axb:1]]');
+  });
+
+  it('leaves fences, attributes, expressions and escaped brackets alone', async () => {
+    const source =
+      '```\n[[dive:1]]\n```\n\n<b title="[[dive:1]]">x</b> {"[[dive:1]]"} \\[[dive:1]]';
+    expect(remarkCrosslinks(resolvers)(source)).toBe(source);
+  });
+
+  it('works in headings, lists, tables and emphasis', async () => {
+    const link = '<a href="/dive/1">one</a>';
+    expect(await render('# Dive [[dive:1|one]]')).toContain(`<h1>Dive ${link}</h1>`);
+    expect(await render('- [[dive:1|one]]')).toContain(`<li>${link}</li>`);
+    expect(await render('| a |\n| - |\n| [[dive:1|one]] |')).toContain(`<td>${link}</td>`);
+    expect(await render('_[[dive:1|one]]_')).toContain(`<em>${link}</em>`);
+  });
+
+  it('is not changed by the punctuation around it', async () => {
+    expect(await render('Wow![[dive:1|one]]')).toContain('Wow!<a href="/dive/1">one</a>');
+    expect(await render('[x][[dive:1|one]]')).toContain('[x]<a href="/dive/1">one</a>');
+    expect(await render('[[gear:x]][[dive:1|one]]')).toContain(
+      '[[gear:x]]<a href="/dive/1">one</a>',
+    );
+    expect(await render('[[dive:1|a]][[dive:2|b]]')).toContain(
+      '<a href="/dive/1">a</a><a href="/dive/2">b</a>',
+    );
+  });
+
+  it('shows markup, code and quotes in custom text as typed', async () => {
+    const html = await render('[[dive:1|<b> `x` "y" -- it_is ~z~ 1^2^]]');
+    expect(html).toContain('<a href="/dive/1">&lt;b&gt; `x` &quot;y&quot; -- it_is ~z~ 1^2^</a>');
+  });
+
+  it('leaves the post to mdsvex when it does not parse', () => {
+    const source = '[[dive:1]] and [a][missing]';
+    expect(remarkCrosslinks(resolvers)(source)).toBe(source);
+  });
+
+  it('keeps hrefs whole', async () => {
+    const html = await render('[[q:1]]', { q: () => ({ href: '/a b(c)?x={y}&z=1' }) });
+    expect(html).toContain('<a href="/a b(c)?x=&#123;y&#125;&amp;z=1">1</a>');
   });
 });

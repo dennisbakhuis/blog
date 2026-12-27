@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.4.0 — SvelteKit 3 and mdsvex 1 (27 December 2026)
+
+No new features; the pages, the feed and the URLs stay the same.
+
+- **Breaking:** needs SvelteKit 3, Svelte 5.57.1 or later and Vite 8 (now a peer). Developing the
+  kit needs Node 26.9.
+- **Breaking:** `blogMarkdown(options)` replaces `blogPreprocess(options)`. It returns Vite plugins
+  and goes before `sveltekit()` in `vite.config.ts`; `BLOG_EXTENSIONS` goes to
+  `sveltekit({ extensions })`. `BlogPreprocessOptions` is now `BlogMarkdownOptions`.
+- **Breaking:** posts are read by mdsvex 1, which has its own Markdown dialect: `*bold*`,
+  `_italic_`, `---` for an em dash. See "Writing posts" in the README and `@mdsvex/migrate`.
+- **Breaking:** the `mdsvex` option takes mdsvex 1 options: `plugins` instead of `remarkPlugins`,
+  `smart_punctuation` instead of `smartypants`.
+- **Breaking:** `remarkCrosslinks(resolvers)` returns a function over the post's source instead of
+  a remark plugin. `shikiHighlighter(theme)` returns an mdsvex 1 highlighter with a `plugin` that
+  loads the grammars.
+- Cross-links also work in table cells with custom text and inside typed HTML. An escaped
+  `\[[dive:1]]` stays literal.
+- Drafts are recognised with `True`, `TRUE`, a quoted key or spaces after the `---` too.
+- The package has its runtime files in `dist/src` and its types in `dist/types`; the import paths
+  are the same.
+
 ## 0.3.0 — Sea chart look (16 December 2026)
 
 A new look to match dennisbakhuis.nl's "Sea chart" redesign: light reading pages, chart blue for

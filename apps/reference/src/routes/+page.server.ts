@@ -1,5 +1,5 @@
 import { loadLatestWriting } from '@blog/kit/widgets';
-import { blog } from '$lib/blog';
+import { blog } from '#lib/blog.ts';
 
 export const load = async () => ({
   writing: await loadLatestWriting(blog),

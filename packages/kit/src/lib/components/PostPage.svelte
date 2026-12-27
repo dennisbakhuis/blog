@@ -51,8 +51,9 @@
     <p class="blog-meta blog-num">
       {formatLongDate(post.date)}
       {#if post.updated}<span class="blog-updated">
-          · {ui.updated} {formatLongDate(post.updated)}</span
-        >{/if}
+          · {ui.updated}
+          {formatLongDate(post.updated)}
+        </span>{/if}
       · {readingTime}
     </p>
     <h1>{post.title}</h1>
