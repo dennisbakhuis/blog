@@ -85,8 +85,8 @@ type BlogConfig = {
   (`words / 220`, rounded, at least 1; 600 words when missing) and `component`. Dates are
   `YYYY-MM-DD`; an unquoted YAML date counts by its calendar date, anything else throws an error
   naming the file. `period` is the years a story is about, `YYYY` or `YYYY–YYYY` (a hyphen
-  becomes an en dash); a wrong format or an end before the start throws the same way, and it
-  never affects sorting. A missing date sorts last as `1970-01-01`. Duplicate tags are dropped.
+  becomes an en dash); a wrong format or an end before the start throws the same way.
+  It is shown in place of the date, and its last year decides the place in the list. A missing date sorts last as `1970-01-01`. Duplicate tags are dropped.
   `cover` is passed through for the site's own use. Drafts are left out unless
   `includeDrafts`.
 

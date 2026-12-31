@@ -1,6 +1,6 @@
 <!--
   @component
-  One post: back link, date line, title, summary, tags and the rendered
+  One post: back link, date line (or the years of `period`), title, summary, tags and the rendered
   markdown, then the newer and older post and a short author block. `jsonLd` is a ready `<script type="application/ld+json">` tag
   (see `jsonLdScript`) placed in the head.
 -->
@@ -50,9 +50,8 @@
   <a class="blog-back" href={backHref}><Arrow direction="left" /> {backLabel}</a>
   <header>
     <p class="blog-meta blog-num">
-      {formatLongDate(post.date)}
-      {#if post.period}· <Period period={post.period} {ui} />{/if}
-      {#if post.updated}<span class="blog-updated">
+      {#if post.period}<Period period={post.period} {ui} />{:else}{formatLongDate(post.date)}{/if}
+      {#if post.updated && !post.period}<span class="blog-updated">
           · {ui.updated}
           {formatLongDate(post.updated)}
         </span>{/if}

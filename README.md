@@ -118,8 +118,8 @@ pnpm add @blog/kit      # brings mdsvex and shiki; svelte, @sveltejs/kit and vit
 Frontmatter: `title`, `date` (`YYYY-MM-DD`; anything else fails the build naming the file),
 `tags`, `summary`, `words` (reading time at 220 words a minute), optional `updated`, `draft`,
 `period` (the years the story
-is about, `"2019"` or `"2017–2026"`, shown as "About 2017–2026" next to the date, which stays the
-publication date), `external` (the list and the feed link out) and `cover` (passed through on the post for the
+is about, `"2019"` or `"2017–2026"`, shown in place of the date and used to order the list; `date`
+stays the publication date, for the feed), `external` (the list and the feed link out) and `cover` (passed through on the post for the
 site's own use; the kit does not render it).
 
 ## Writing posts

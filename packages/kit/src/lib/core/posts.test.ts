@@ -9,6 +9,7 @@ import {
   neighbours,
   readingMinutes,
   slugOf,
+  postYear,
   storyPeriod,
   toPost,
 } from './posts.js';
@@ -150,6 +151,26 @@ describe('post helpers', () => {
     expect(() => storyPeriod('2026-2017', 'a.md')).toThrow(/a\.md: period ends before it starts/);
     const module = { default: Body, metadata: { title: 'T', period: 'long ago' } };
     expect(() => toPost('blog', '/c/blog/typo.md', module, urls)).toThrow(/\/c\/blog\/typo\.md/);
+  });
+
+  it('lists by the last year of the period, and keeps the feed by date', () => {
+    const at = (date: string, period?: string) => ({
+      default: Body,
+      metadata: { title: 'T', date, period },
+    });
+    const made = createPosts({
+      modules: {
+        blog: {
+          'old-story.md': at('2026-12-31', '2004-2005'),
+          'long-story.md': at('2026-12-30', '2017-2026'),
+          'plain.md': at('2022-05-01'),
+        },
+      },
+      urls,
+    });
+    expect(made.all.map((p) => p.slug)).toEqual(['long-story', 'plain', 'old-story']);
+    expect(made.all.map(postYear)).toEqual(['2026', '2022', '2005']);
+    expect(made.latest(1)[0].slug).toBe('old-story');
   });
 
   it('carries the period to the post and its summary, leaving the date alone', () => {

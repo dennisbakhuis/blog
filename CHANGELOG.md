@@ -13,10 +13,10 @@
 - `blogMarkdown` checks `date`, `updated` and `period`, so a wrong one fails `vite build`. Before,
   a wrong date only threw when the posts were loaded.
 - Optional front matter `period`, the years a story is about (`"2019"` or `"2017–2026"`; a plain
-  hyphen is shown as an en dash). The post page and the list show "About 2017–2026" next to the
-  publication date, and the post's JSON-LD gets `temporalCoverage`. A wrong format or an end before
-  the start fails the build naming the file. `date` still decides the order, the year headings, the
-  feed and the sitemap. New `ui` strings `about` and `periodTo`.
+  hyphen is shown as an en dash). The post page and the list show it in place of the publication
+  date, and the list is ordered and grouped by its last year. The post's JSON-LD gets
+  `temporalCoverage`. A wrong format or an end before the start fails the build naming the file.
+  `date` stays the publication date and decides the order of the feed. New `ui` string `periodTo`.
 
 ## 0.4.0 — SvelteKit 3 and mdsvex 1 (27 December 2026)
 

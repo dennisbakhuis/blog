@@ -1,12 +1,12 @@
 <!--
   @component
-  Posts grouped by year, newest first. Render it inside an element with the
+  Posts grouped by year, newest first: the last year of `period`, or else the year of `date`. Render it inside an element with the
   `blog` class (BlogListPage does) so the `--blog-*` tokens resolve.
 -->
 <script lang="ts">
   import { DEFAULT_CONFIG, type BlogConfig } from '../core/config.js';
   import { formatDate, inlineCodeHtml } from '../core/format.js';
-  import type { PostSummary } from '../core/posts.js';
+  import { postYear, type PostSummary } from '../core/posts.js';
   import Period from './Period.svelte';
 
   let {
@@ -26,7 +26,7 @@
 
   const byYear = $derived(
     posts.reduce<{ year: string; items: PostSummary[] }[]>((acc, post) => {
-      const year = post.date.slice(0, 4);
+      const year = postYear(post);
       const group = acc.find((g) => g.year === year);
       if (group) group.items.push(post);
       else acc.push({ year, items: [post] });
@@ -43,10 +43,10 @@
         <li>
           <a class="blog-post-link" href={post.external ?? post.path}>
             <span class="blog-post-date blog-num">
-              {formatDate(post.date)}
-              {#if post.period}<span class="blog-post-period">
-                  <Period period={post.period} ui={config.copy.ui} />
-                </span>{/if}
+              {#if post.period}<Period
+                  period={post.period}
+                  ui={config.copy.ui}
+                />{:else}{formatDate(post.date)}{/if}
             </span>
             <span class="blog-post-main">
               <span class="blog-post-title">
@@ -118,9 +118,6 @@
     color: var(--blog-color-text-muted);
     padding-top: 3px;
   }
-  .blog-post-period {
-    display: block;
-  }
   .blog-post-main {
     display: flex;
     flex-direction: column;
@@ -188,13 +185,6 @@
     .blog-post-link {
       grid-template-columns: 1fr;
       gap: 4px;
-    }
-    .blog-post-period {
-      display: inline;
-    }
-    .blog-post-period::before {
-      content: '·' / '';
-      margin: 0 0.5em 0 0.25em;
     }
   }
 </style>

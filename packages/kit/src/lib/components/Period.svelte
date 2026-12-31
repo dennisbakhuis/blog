@@ -1,6 +1,6 @@
 <!--
   @component
-  The years a story is about, e.g. `About 2017–2026`. A range is read aloud
+  The years a story is about, e.g. `2017–2026`. A range is read aloud
   with a word in place of the dash, which screen readers skip or misread.
 -->
 <script lang="ts">
@@ -13,10 +13,8 @@
 </script>
 
 <span class="blog-period">
-  <span aria-hidden={range ? 'true' : undefined}>
-    {ui.about} <span class="blog-period-years">{period}</span>
-  </span>
-  {#if range}<span class="blog-period-spoken">{ui.about} {spoken}</span>{/if}
+  <span class="blog-period-years" aria-hidden={range ? 'true' : undefined}>{period}</span>
+  {#if range}<span class="blog-period-spoken">{spoken}</span>{/if}
 </span>
 
 <style>

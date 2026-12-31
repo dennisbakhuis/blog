@@ -318,20 +318,21 @@ describe('the period of a story', () => {
     return text(copy);
   }
 
-  it('stands next to the publication date on a post and in the list', () => {
+  it('stands in place of the publication date on a post and in the list', () => {
     const page = render(PostPage, { post: about('2017–2026'), backHref: '/b', backLabel: 'B' });
     const meta = page.querySelector('.blog-meta')!;
-    expect(text(meta.querySelector('[aria-hidden="true"]'))).toBe('About 2017–2026');
-    expect(spoken(meta)).toBe('Monday, 4 May 2026 · About 2017 to 2026 · 1 min read');
+    expect(text(meta.querySelector('[aria-hidden="true"]'))).toBe('2017–2026');
+    expect(spoken(meta)).toBe('2017 to 2026 · 1 min read');
     const list = render(PostList, { posts: [about('2017–2026')] });
     const date = list.querySelector('.blog-post-date')!;
-    expect(spoken(date)).toBe('4 May 2026 About 2017 to 2026');
+    expect(spoken(date)).toBe('2017 to 2026');
     expect(list.querySelector('h2')?.textContent).toBe('2026');
   });
 
   it('reads a single year as written', () => {
     const list = render(PostList, { posts: [about('2019')] });
-    expect(text(list.querySelector('.blog-post-date'))).toBe('4 May 2026 About 2019');
+    expect(text(list.querySelector('.blog-post-date'))).toBe('2019');
+    expect(list.querySelector('h2')?.textContent).toBe('2019');
     expect(list.querySelector('.blog-period [aria-hidden]')).toBeNull();
   });
 
