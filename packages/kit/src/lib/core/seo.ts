@@ -30,7 +30,14 @@ export function postMeta(
 /** schema.org `Article` for a post. */
 export function articleLd(
   config: BlogConfig,
-  post: { title: string; summary: string; path: string; date: string; updated?: string },
+  post: {
+    title: string;
+    summary: string;
+    path: string;
+    date: string;
+    updated?: string;
+    period?: string;
+  },
 ): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
@@ -40,6 +47,7 @@ export function articleLd(
     url: canonicalUrl(config, post.path),
     datePublished: post.date,
     dateModified: post.updated ?? post.date,
+    ...(post.period && { temporalCoverage: post.period.replace('–', '/') }),
     author: { '@type': 'Person', name: config.authorName, url: `${config.siteUrl}/` },
   };
 }

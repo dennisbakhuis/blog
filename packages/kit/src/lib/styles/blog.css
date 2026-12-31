@@ -186,6 +186,19 @@
   border-radius: var(--blog-radius);
   margin: 1.5em 0;
 }
+:where(.blog) .blog-prose figure.blog-figure {
+  margin: 1.8em 0;
+}
+:where(.blog) .blog-prose figure.blog-figure img {
+  display: block;
+}
+:where(.blog) .blog-prose figure.blog-figure figcaption {
+  margin-top: 0.6em;
+  font-size: var(--blog-text-sm);
+  line-height: 1.5;
+  color: var(--blog-color-text-muted);
+  text-wrap: pretty;
+}
 :where(.blog) .blog-prose hr {
   border: none;
   border-top: var(--blog-rule-hair) solid var(--blog-color-border);

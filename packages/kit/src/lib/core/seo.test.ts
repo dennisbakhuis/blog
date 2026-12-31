@@ -52,6 +52,16 @@ describe('seo', () => {
     ).toBe('2');
   });
 
+  it('adds the period of a story as its temporal coverage', () => {
+    const post = { title: 'A', summary: '', path: '/a', date: '2026-01-01' };
+    expect(articleLd(config, { ...post, period: '2019' }).temporalCoverage).toBe('2019');
+    expect(articleLd(config, { ...post, period: '2017–2026' })).toMatchObject({
+      datePublished: '2026-01-01',
+      temporalCoverage: '2017/2026',
+    });
+    expect(articleLd(config, post)).not.toHaveProperty('temporalCoverage');
+  });
+
   it('escapes closing tags in JSON-LD', () => {
     const html = jsonLdScript({ x: '</script>' });
     expect(html).not.toContain('</script>"');

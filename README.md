@@ -5,7 +5,7 @@ page, an RSS feed, sitemap entries, a home-page tile and the markdown pipeline (
 `[[kind:ref]]` cross-links). Your posts stay markdown files in your own repository; the kit
 turns them into pages.
 
-**Status:** 0.4.0 (`@blog/kit`, see [CHANGELOG.md](CHANGELOG.md)), not yet published to npm;
+**Status:** 0.5.0 (`@blog/kit`, see [CHANGELOG.md](CHANGELOG.md)), not yet published to npm;
 consumers vendor the kit as a packed tarball (`cd packages/kit && pnpm pack`, which builds
 first).
 
@@ -117,7 +117,9 @@ pnpm add @blog/kit      # brings mdsvex and shiki; svelte, @sveltejs/kit and vit
 
 Frontmatter: `title`, `date` (`YYYY-MM-DD`; anything else fails the build naming the file),
 `tags`, `summary`, `words` (reading time at 220 words a minute), optional `updated`, `draft`,
-`external` (the list and the feed link out) and `cover` (passed through on the post for the
+`period` (the years the story
+is about, `"2019"` or `"2017–2026"`, shown in place of the date and used to order the list; `date`
+stays the publication date, for the feed), `external` (the list and the feed link out) and `cover` (passed through on the post for the
 site's own use; the kit does not render it).
 
 ## Writing posts
@@ -137,6 +139,29 @@ mdsvex 1 reads its own Markdown dialect. Most of it is ordinary Markdown, with t
 `npx @mdsvex/migrate --smartypants <posts>` rewrites posts written in ordinary Markdown in place.
 It also escapes the cross-links (`\[\[dive:1\]\]`), which turns them into plain text: take those
 backslashes out again.
+
+## Images
+
+Put the picture next to the post (or in a folder beside it) and write ordinary Markdown:
+
+```md
+![A reef with orange fish](./reef.jpg 'Optional caption')
+```
+
+At build time (and on demand in dev) the image becomes AVIF with a WebP fallback at 480, 800
+and 1600 px, never wider than the original, with `width`, `height` and `sizes`, turned upright
+and without any metadata (GPS, camera, dates). The files have content hashes in their names. An
+image on its own, between blank lines, becomes a `<figure>` with the title as its caption (plain
+text). The first image is loaded at once when it stands near the top, the others lazily.
+
+The build fails, naming the file and line, on an image without alt text and on a relative image
+that is missing or is not `.jpg`, `.png`, `.webp`, `.avif` or `.tiff`. No spaces in the path
+(write `%20`). Images with a root (`/…`) or absolute URL, and raw `<img>` HTML, are left as
+written and are not stripped of anything. `blogMarkdown({ images: { widths, sizes } })` changes
+the widths and the `sizes` attribute (default: the 656 px text column of the default
+`--blog-container-narrow`); `images: false` turns it all off. The conversion is
+[vite-imagetools](https://github.com/JonasKruckenberg/imagetools) with sharp, cached in
+`node_modules/.cache/imagetools`; nothing is needed at runtime.
 
 ## Host contract
 

@@ -80,11 +80,13 @@ type BlogConfig = {
   `filter(kind, tag)`, `tags(posts)` (most used first, then by name), `latest(n)`,
   `isKind(value)`, `summaries(posts)` (the serialisable `PostSummary` the list shows).
 - `createPosts({ modules, urls, includeDrafts?, kinds? })`: the same over modules already loaded.
-- A post: frontmatter (`title`, `date`, `updated?`, `tags`, `summary`, `draft?`, `cover?`,
+- A post: frontmatter (`title`, `date`, `updated?`, `period?`, `tags`, `summary`, `draft?`, `cover?`,
   `external?`) plus `slug` (file name), `kind`, `path` (`urls.post(slug)`), `readingMinutes`
   (`words / 220`, rounded, at least 1; 600 words when missing) and `component`. Dates are
   `YYYY-MM-DD`; an unquoted YAML date counts by its calendar date, anything else throws an error
-  naming the file. A missing date sorts last as `1970-01-01`. Duplicate tags are dropped.
+  naming the file. `period` is the years a story is about, `YYYY` or `YYYY–YYYY` (a hyphen
+  becomes an en dash); a wrong format or an end before the start throws the same way.
+  It is shown in place of the date, and its last year decides the place in the list. A missing date sorts last as `1970-01-01`. Duplicate tags are dropped.
   `cover` is passed through for the site's own use. Drafts are left out unless
   `includeDrafts`.
 
@@ -95,7 +97,7 @@ type BlogConfig = {
 - `blogPageMeta(config)` → `{ title: '<pageTitle> — <titleSuffix>', description }`.
 - `postMeta(config, post)` →
   `{ title: '<titlePrefix><title> — <titleSuffix>', description: summary }`.
-- `articleLd(config, post)`: schema.org `Article`; `jsonLdScript(data)`: the `<script>` tag,
+- `articleLd(config, post)`: schema.org `Article`, with `temporalCoverage` from `period`; `jsonLdScript(data)`: the `<script>` tag,
   `<` escaped.
 - `await loadBlogPost(blog, slug) → { post, meta }`; throws SvelteKit's 404 for an unknown
   slug or a hidden draft. Safe in a universal `+page.ts`: the browser downloads only the
@@ -103,13 +105,16 @@ type BlogConfig = {
 
 ## `@blog/kit/config` (Node only)
 
-- `blogMarkdown({ crosslinks?, shikiTheme?, mdsvex?, stripDrafts? }) → Plugin[]`: the Vite
+- `blogMarkdown({ crosslinks?, images?, shikiTheme?, mdsvex?, stripDrafts? }) → Plugin[]`: the Vite
   plugins for `vite.config.ts`, before `sveltekit()`. `mdsvex` options are spread over the kit's;
   its `plugins` run after the kit's. `stripDrafts` (default: on when `NODE_ENV=production`, i.e.
   `vite build`) loads a `draft: true` file as an empty module with only that flag, so a build
   ships neither its text nor its metadata, not in source maps either. Do not import posts with
   mdsvex's `?metadata`, `?text` or `?data` queries or Vite's `?raw`: those read the file itself,
   drafts included.
+  It also fails on a wrong `date`, `updated` or `period`. `images` is
+  `{ widths?: number[]; sizes?: string } | false`; the defaults are `DEFAULT_IMAGE_WIDTHS` and
+  `DEFAULT_IMAGE_SIZES`. See "Images" in the [README](../README.md#images).
 - `BLOG_EXTENSIONS = ['.md']`: also for the `extensions` of `sveltekit()`.
 - `blogMdsvexOptions(options)`: the mdsvex options without the wrapper, so without cross-links
   and draft stripping. The kit turns smart punctuation on, gives links to other sites

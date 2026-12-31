@@ -4,7 +4,7 @@
  * and hands the loaders over by kind, so every post is its own chunk and a
  * post page loads only its own module. The server loads them all for the
  * list, the feed and the sitemap: articles and notes become one stream,
- * newest first.
+ * newest first by the year they are about, then by date.
  */
 import type { Component } from 'svelte';
 import type { BlogConfig, BlogUrls } from './config.js';
@@ -14,6 +14,8 @@ export type PostMeta = {
   title: string;
   date: string;
   updated?: string;
+  /** The years the story is about: `2019` or `2017–2026`. Shown in place of the date. */
+  period?: string;
   tags: string[];
   summary: string;
   draft?: boolean;
@@ -47,6 +49,7 @@ export type PostSummary = {
   path: string;
   title: string;
   date: string;
+  period?: string;
   tags: string[];
   summary: string;
   readingMinutes: number;
@@ -63,7 +66,7 @@ export type PostNeighbours = { newer?: PostLink; older?: PostLink };
 export type TagCount = { tag: string; count: number };
 
 export type Posts = {
-  /** Every post, newest first. */
+  /** Every post, newest first by `postYear`, then by `date`. */
   all: Post[];
   ofKind(kind: string): Post[];
   find(slug: string): Post | undefined;
@@ -71,6 +74,7 @@ export type Posts = {
   filter(kind: string | null, tag: string | null): Post[];
   /** Tags with their counts, most used first, then by name. */
   tags(posts: Post[]): TagCount[];
+  /** The last published ones, by `date`; what the feed uses. */
   latest(n: number): Post[];
   isKind(value: string | null | undefined): value is string;
   summaries(posts: Post[]): PostSummary[];
@@ -105,6 +109,28 @@ export function isoDate(value: unknown, file = 'a post'): string | undefined {
   return iso;
 }
 
+const PERIOD = /^(\d{4})(?:[-–](\d{4}))?$/;
+
+/**
+ * A frontmatter period as `YYYY` or `YYYY–YYYY` (en dash), undefined when
+ * missing. A plain hyphen is accepted, and so is a single unquoted year.
+ * Anything else, or an end before the start, throws, naming the file.
+ */
+export function storyPeriod(value: unknown, file = 'a post'): string | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  const match =
+    typeof value === 'string' || typeof value === 'number' ? PERIOD.exec(String(value)) : null;
+  if (!match)
+    throw new Error(
+      `${file}: period must be YYYY or YYYY–YYYY, got ${JSON.stringify(String(value))}`,
+    );
+  const [, start, end] = match;
+  if (!end) return start;
+  if (end < start)
+    throw new Error(`${file}: period ends before it starts, got ${JSON.stringify(String(value))}`);
+  return `${start}–${end}`;
+}
+
 /** The file name without folder and `.md`. */
 export function slugOf(path: string): string {
   return (path.split('/').pop() ?? path).replace(/\.md$/, '');
@@ -131,6 +157,7 @@ export function toPost(kind: string, path: string, module: PostModule, urls: Blo
     title: String(m.title ?? slug),
     date: isoDate(m.date, path) ?? '1970-01-01',
     updated: isoDate(m.updated, path),
+    period: storyPeriod(m.period, path),
     tags: Array.isArray(m.tags) ? [...new Set(m.tags.map(String))] : [],
     summary: String(m.summary ?? ''),
     draft: m.draft === true,
@@ -141,8 +168,17 @@ export function toPost(kind: string, path: string, module: PostModule, urls: Blo
   };
 }
 
+/** The year a post is listed under: the last one of its period, or else that of its date. */
+export function postYear(post: { date: string; period?: string }): string {
+  return (post.period ?? post.date.slice(0, 4)).slice(-4);
+}
+
 function byDateDesc(a: Post, b: Post): number {
-  return a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
+  return b.date.localeCompare(a.date);
+}
+
+function byYearDesc(a: Post, b: Post): number {
+  return postYear(b).localeCompare(postYear(a)) || byDateDesc(a, b);
 }
 
 export function countTags(posts: { tags: string[] }[]): TagCount[] {
@@ -168,8 +204,8 @@ export function neighbours(posts: Post[], slug: string): PostNeighbours {
 }
 
 export function summarise(post: Post): PostSummary {
-  const { path, title, date, tags, summary, readingMinutes, external, kind } = post;
-  return { path, title, date, tags, summary, readingMinutes, external, kind };
+  const { path, title, date, period, tags, summary, readingMinutes, external, kind } = post;
+  return { path, title, date, period, tags, summary, readingMinutes, external, kind };
 }
 
 export type CreatePostsOptions = {
@@ -195,7 +231,7 @@ export function createPosts({
         .filter(([, module]) => includeDrafts || !isDraft(module))
         .map(([path, module]) => toPost(kind, path, module, urls)),
     )
-    .sort(byDateDesc);
+    .sort(byYearDesc);
 
   return {
     all,
@@ -204,7 +240,7 @@ export function createPosts({
     filter: (kind, tag) =>
       all.filter((p) => (!kind || p.kind === kind) && (!tag || p.tags.includes(tag))),
     tags: countTags,
-    latest: (n) => all.slice(0, n),
+    latest: (n) => [...all].sort(byDateDesc).slice(0, n),
     isKind: (value): value is string => typeof value === 'string' && known.has(value),
     summaries: (posts) => posts.map(summarise),
   };

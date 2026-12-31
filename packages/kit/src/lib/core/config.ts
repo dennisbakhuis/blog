@@ -51,6 +51,8 @@ export type BlogUiCopy = {
   minRead: string;
   /** Before the date a post was last updated. */
   updated: string;
+  /** Between those years when read aloud (`2017 to 2026`). */
+  periodTo: string;
   /** The home tile's title and its link to the list. */
   latestTitle: string;
   latestLink: string;
@@ -152,6 +154,7 @@ export const DEFAULT_UI: BlogUiCopy = {
   minutes: 'min',
   minRead: 'min read',
   updated: 'updated',
+  periodTo: 'to',
   latestTitle: 'Writing',
   latestLink: 'All writing',
   writtenBy: 'Written by',

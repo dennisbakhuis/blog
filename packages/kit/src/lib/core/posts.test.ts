@@ -9,6 +9,8 @@ import {
   neighbours,
   readingMinutes,
   slugOf,
+  postYear,
+  storyPeriod,
   toPost,
 } from './posts.js';
 import Body from '../__fixtures__/Body.svelte';
@@ -93,6 +95,7 @@ describe('posts', () => {
       'path',
       'title',
       'date',
+      'period',
       'tags',
       'summary',
       'readingMinutes',
@@ -126,6 +129,55 @@ describe('post helpers', () => {
     expect(isoDate(new Date(Date.UTC(2024, 0, 31)))).toBe('2024-01-31');
     expect(isoDate('2024-01-31T00:00:00.000Z')).toBe('2024-01-31');
     expect(() => isoDate('2024-01-31T10:00:00.000Z')).toThrow(/YYYY-MM-DD/);
+  });
+
+  it('reads a period as a year or a range with an en dash', () => {
+    expect(storyPeriod('2019')).toBe('2019');
+    expect(storyPeriod(2019)).toBe('2019');
+    expect(storyPeriod('2017–2026')).toBe('2017–2026');
+    expect(storyPeriod('2017-2026')).toBe('2017–2026');
+    expect(storyPeriod('2019-2019')).toBe('2019–2019');
+    expect(storyPeriod('')).toBeUndefined();
+    expect(storyPeriod(undefined)).toBeUndefined();
+    expect(storyPeriod(null)).toBeUndefined();
+  });
+
+  it('rejects a wrong period, naming the file', () => {
+    expect(() => storyPeriod('2017 - 2026', 'a.md')).toThrow(/a\.md: period must be YYYY/);
+    expect(() => storyPeriod('17-26')).toThrow(/period must be/);
+    expect(() => storyPeriod('2017—2026')).toThrow(/period must be/);
+    expect(() => storyPeriod('2017–')).toThrow(/period must be/);
+    expect(() => storyPeriod(['2019'])).toThrow(/period must be/);
+    expect(() => storyPeriod('2026-2017', 'a.md')).toThrow(/a\.md: period ends before it starts/);
+    const module = { default: Body, metadata: { title: 'T', period: 'long ago' } };
+    expect(() => toPost('blog', '/c/blog/typo.md', module, urls)).toThrow(/\/c\/blog\/typo\.md/);
+  });
+
+  it('lists by the last year of the period, and keeps the feed by date', () => {
+    const at = (date: string, period?: string) => ({
+      default: Body,
+      metadata: { title: 'T', date, period },
+    });
+    const made = createPosts({
+      modules: {
+        blog: {
+          'old-story.md': at('2026-12-31', '2004-2005'),
+          'long-story.md': at('2026-12-30', '2017-2026'),
+          'plain.md': at('2022-05-01'),
+        },
+      },
+      urls,
+    });
+    expect(made.all.map((p) => p.slug)).toEqual(['long-story', 'plain', 'old-story']);
+    expect(made.all.map(postYear)).toEqual(['2026', '2022', '2005']);
+    expect(made.latest(1)[0].slug).toBe('old-story');
+  });
+
+  it('carries the period to the post and its summary, leaving the date alone', () => {
+    const module = { default: Body, metadata: { date: '2026-05-04', period: '2017-2026' } };
+    const post = toPost('blog', '/c/blog/a.md', module, urls);
+    expect(post).toMatchObject({ date: '2026-05-04', period: '2017–2026' });
+    expect(posts.summaries([post])[0].period).toBe('2017–2026');
   });
 
   it('de-duplicates tags', () => {
