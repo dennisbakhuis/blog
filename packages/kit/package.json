@@ -64,7 +64,9 @@
     "@mdsvex/plugin-external-links": "^0.1.1",
     "magic-string": "^1.5.3",
     "mdsvex": "^1.2.0",
-    "shiki": "^4.8.2"
+    "sharp": "^0.35.6",
+    "shiki": "^4.8.2",
+    "vite-imagetools": "^12.0.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -1,6 +1,7 @@
 ---
 title: Plain text files outlive the apps that wrote them
 date: 2026-03-14
+period: '2017-2026'
 tags: [writing, tools]
 summary: Notes kept as markdown in a folder have survived three editors, two laptops and one sync service. A short case for boring formats.
 words: 640

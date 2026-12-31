@@ -309,6 +309,44 @@ describe('PostPage', () => {
   });
 });
 
+describe('the period of a story', () => {
+  const about = (period: string) => ({ ...posts.find('uv-scripts')!, period });
+
+  function spoken(el: Element): string {
+    const copy = el.cloneNode(true) as Element;
+    for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+    return text(copy);
+  }
+
+  it('stands next to the publication date on a post and in the list', () => {
+    const page = render(PostPage, { post: about('2017–2026'), backHref: '/b', backLabel: 'B' });
+    const meta = page.querySelector('.blog-meta')!;
+    expect(text(meta.querySelector('[aria-hidden="true"]'))).toBe('About 2017–2026');
+    expect(spoken(meta)).toBe('Monday, 4 May 2026 · About 2017 to 2026 · 1 min read');
+    const list = render(PostList, { posts: [about('2017–2026')] });
+    const date = list.querySelector('.blog-post-date')!;
+    expect(spoken(date)).toBe('4 May 2026 About 2017 to 2026');
+    expect(list.querySelector('h2')?.textContent).toBe('2026');
+  });
+
+  it('reads a single year as written', () => {
+    const list = render(PostList, { posts: [about('2019')] });
+    expect(text(list.querySelector('.blog-post-date'))).toBe('4 May 2026 About 2019');
+    expect(list.querySelector('.blog-period [aria-hidden]')).toBeNull();
+  });
+
+  it('adds nothing without one', () => {
+    const list = render(PostList, { posts: posts.summaries(posts.all) });
+    expect(list.querySelector('.blog-period')).toBeNull();
+    const page = render(PostPage, {
+      post: posts.find('uv-scripts')!,
+      backHref: '/b',
+      backLabel: 'B',
+    });
+    expect(text(page.querySelector('.blog-meta'))).toBe('Monday, 4 May 2026 · 1 min read');
+  });
+});
+
 describe('summaries with inline code', () => {
   const withCode = () => {
     const post = posts.find('uv-scripts')!;

@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- Images: a relative Markdown image in a post becomes AVIF and WebP at 480, 800 and 1600 px
+  (never enlarged), without metadata, with width, height, `sizes` and lazy loading, and a
+  `<figure>` with caption when it stands alone. See "Images" in the README. The `images` option of
+  `blogMarkdown` sets `widths` and `sizes`, or turns it off. The feed links these images with
+  absolute URLs. New dependencies: `vite-imagetools` and `sharp`.
+- **Breaking:** `blogMarkdown` fails the build on a Markdown image without alt text, and on a
+  relative image that is missing or of another kind (SVG, GIF); relative images used to stay as
+  written.
+- `blogMarkdown` checks `date`, `updated` and `period`, so a wrong one fails `vite build`. Before,
+  a wrong date only threw when the posts were loaded.
+- Optional front matter `period`, the years a story is about (`"2019"` or `"2017–2026"`; a plain
+  hyphen is shown as an en dash). The post page and the list show "About 2017–2026" next to the
+  publication date, and the post's JSON-LD gets `temporalCoverage`. A wrong format or an end before
+  the start fails the build naming the file. `date` still decides the order, the year headings, the
+  feed and the sitemap. New `ui` strings `about` and `periodTo`.
+
 ## 0.4.0 — SvelteKit 3 and mdsvex 1 (27 December 2026)
 
 No new features; the pages, the feed and the URLs stay the same.

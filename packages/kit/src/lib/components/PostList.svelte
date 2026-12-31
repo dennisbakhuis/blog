@@ -7,6 +7,7 @@
   import { DEFAULT_CONFIG, type BlogConfig } from '../core/config.js';
   import { formatDate, inlineCodeHtml } from '../core/format.js';
   import type { PostSummary } from '../core/posts.js';
+  import Period from './Period.svelte';
 
   let {
     posts,
@@ -41,7 +42,12 @@
       {#each group.items as post (post.path)}
         <li>
           <a class="blog-post-link" href={post.external ?? post.path}>
-            <span class="blog-post-date blog-num">{formatDate(post.date)}</span>
+            <span class="blog-post-date blog-num">
+              {formatDate(post.date)}
+              {#if post.period}<span class="blog-post-period">
+                  <Period period={post.period} ui={config.copy.ui} />
+                </span>{/if}
+            </span>
             <span class="blog-post-main">
               <span class="blog-post-title">
                 {#if post.kind && badges.get(post.kind)}<span class="blog-kind-badge">
@@ -112,6 +118,9 @@
     color: var(--blog-color-text-muted);
     padding-top: 3px;
   }
+  .blog-post-period {
+    display: block;
+  }
   .blog-post-main {
     display: flex;
     flex-direction: column;
@@ -179,6 +188,13 @@
     .blog-post-link {
       grid-template-columns: 1fr;
       gap: 4px;
+    }
+    .blog-post-period {
+      display: inline;
+    }
+    .blog-post-period::before {
+      content: '·' / '';
+      margin: 0 0.5em 0 0.25em;
     }
   }
 </style>

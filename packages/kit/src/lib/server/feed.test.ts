@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { sources } from '../__fixtures__/posts.js';
 import { createBlog } from '../core/blog.js';
-import { cdata, escapeXml, escapeXmlAttr, feedResponse, feedXml } from './feed.js';
+import { absoluteImages, cdata, escapeXml, escapeXmlAttr, feedResponse, feedXml } from './feed.js';
 
 const blog = createBlog({
   config: {
@@ -20,6 +20,17 @@ describe('feed', () => {
 
   it('splits a CDATA terminator inside the HTML', () => {
     expect(cdata('<p>a]]>b</p>')).toBe('<![CDATA[<p>a]]]]><![CDATA[>b</p>]]>');
+  });
+
+  it('makes the image URLs of a build absolute', () => {
+    const html =
+      '<source srcset="./_app/a.avif 480w, /_app/b.avif 800w"/><img src="../_app/c.webp" alt="/x"/>' +
+      '<img src="https://other.org/d.png"><img src="//cdn.org/e.png"><a href="/f">/g</a>';
+    expect(absoluteImages(html, 'https://example.org')).toBe(
+      '<source srcset="https://example.org/_app/a.avif 480w, https://example.org/_app/b.avif 800w"/>' +
+        '<img src="https://example.org/_app/c.webp" alt="/x"/>' +
+        '<img src="https://other.org/d.png"><img src="//cdn.org/e.png"><a href="/f">/g</a>',
+    );
   });
 
   it('renders the RSS document', async () => {

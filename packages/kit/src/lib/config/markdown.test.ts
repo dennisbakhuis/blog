@@ -101,9 +101,9 @@ describe('blogMarkdown', () => {
     expect(code).toMatch(/"?date"?: "2026-06-02"/);
   });
 
-  it('keeps external links as they were and relative images unresolved', async () => {
+  it('keeps external links and, with `images: false`, relative images as written', async () => {
     const path = await post('links.md', '[a](https://example.org/) [b](/b) ![c](c.png)\n');
-    const code = await built(path, {});
+    const code = await built(path, { images: false });
     expect(code).toContain('<a href="https://example.org/" rel="nofollow">a</a>');
     expect(code).toContain('<a href="/b">b</a>');
     expect(code).toContain('src="c.png"');
@@ -120,6 +120,15 @@ describe('blogMarkdown', () => {
     expect(isDraftSource('--- \r\ndraft: True\r\n---  \r\nBody')).toBe(true);
     expect(isDraftSource('---\n"draft" : TRUE\n---')).toBe(true);
     expect(isDraftSource('---\nnot-draft: true\n---\n')).toBe(false);
+  });
+
+  it('fails a build on a date or period the loaders would refuse, naming the file', async () => {
+    const period = await post('period.md', '---\nperiod: 2026-2017\n---\n');
+    await expect(built(period, {})).rejects.toThrow(/period\.md: period ends before it starts/);
+    const date = await post('date.md', '---\ndate: June 2026\n---\n');
+    await expect(built(date, {})).rejects.toThrow(/date\.md: dates must be YYYY-MM-DD/);
+    const fine = await post('fine.md', '---\ndate: 2026-06-02\nperiod: 2019\n---\n\nBody.\n');
+    expect(await built(fine, {})).toContain('Body.');
   });
 
   it('strips drafts when asked, keeping only the draft flag', async () => {

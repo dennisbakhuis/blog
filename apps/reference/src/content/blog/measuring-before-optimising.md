@@ -10,6 +10,8 @@ words: 880
 The script took forty seconds. The obvious suspect was the parsing loop, so that is where the
 first hour went. The profiler disagreed.
 
+![A sandy reef with orange fish under clear water](./reef-at-noon.jpg "A generated test picture, not a real reef -- it's here to show how images come out")
+
 ```python
 import cProfile
 import pstats
@@ -29,3 +31,7 @@ See also the earlier run, [[demo:42]], and the [[demo:7|first attempt]].
 | ------- | ------ |
 | list    | 40.2 s |
 | set     | 0.8 s  |
+
+The same scene in portrait, stored sideways the way a phone does it:
+
+![The reef again, turned upright](./line-reel.jpg)

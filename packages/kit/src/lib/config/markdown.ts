@@ -1,10 +1,13 @@
 /** The markdown pipeline as Vite plugins for the consumer's `vite.config.ts`. */
 import { readFile } from 'node:fs/promises';
 import { external_links } from '@mdsvex/plugin-external-links';
-import { mdsvex, type MdsvexOptions } from 'mdsvex';
+import { compile, mdsvex, type MdsvexOptions } from 'mdsvex';
 import type { Plugin } from 'vite';
+import { imagetools } from 'vite-imagetools';
+import { isoDate, storyPeriod } from '../core/posts.js';
 import { rewriteCrosslinks, type CrosslinkResolvers } from './crosslinks.js';
 import { DEFAULT_SHIKI_THEME, shikiHighlighter } from './highlight.js';
+import { IMAGE_IMPORT, rewriteImages, type BlogImageOptions } from './images.js';
 
 /** File extensions of posts; add them to the `extensions` of `sveltekit()`. */
 export const BLOG_EXTENSIONS = ['.md'];
@@ -18,6 +21,11 @@ export type BlogMarkdownOptions = {
   stripDrafts?: boolean;
   /** Shortcode resolvers, e.g. `{ dive: (ref) => ({ href: `/dive/${ref}` }) }`. */
   crosslinks?: CrosslinkResolvers;
+  /**
+   * Relative markdown images become AVIF and WebP in several widths, without metadata. `false`
+   * leaves them as written.
+   */
+  images?: BlogImageOptions | false;
   /** A Shiki theme name; `css-variables` by default. */
   shikiTheme?: string;
   /** Extra mdsvex options, spread over the kit's; `plugins` are appended to the kit's. */
@@ -44,14 +52,63 @@ const DRAFT = /^(?:draft|'draft'|"draft")\s*:\s*(['"]?)(?:true|True|TRUE)\1\s*(?
 /** What a stripped draft compiles from. */
 const EMPTY_DRAFT = '---\ndraft: true\n---\n';
 
+const METADATA = /export const metadata = (.*);\n/;
+
+/**
+ * Throw, naming the file, on a `date`, `updated` or `period` the loaders would
+ * refuse, so that a build stops on it instead of the page that lists the post.
+ */
+export async function checkFrontmatter(source: string, file: string): Promise<void> {
+  const block = FRONTMATTER.exec(source)?.[0];
+  if (!block) return;
+  let code: string;
+  try {
+    ({ code } = await compile(block));
+  } catch {
+    return;
+  }
+  const json = METADATA.exec(code)?.[1];
+  if (!json) return;
+  const metadata = JSON.parse(json) as Record<string, unknown>;
+  isoDate(metadata.date, file);
+  isoDate(metadata.updated, file);
+  storyPeriod(metadata.period, file);
+}
+
 /** True when a markdown file's frontmatter has `draft: true`. */
 export function isDraftSource(content: string): boolean {
   return DRAFT.test(FRONTMATTER.exec(content)?.[1] ?? '');
 }
 
+/** The plugin that rewrites images and the one that converts what it imports. */
+function imagePlugins(options: BlogImageOptions, isPost: (id: string) => boolean): Plugin[] {
+  let fast = false;
+  return [
+    {
+      name: 'blog-kit-images',
+      enforce: 'pre',
+      configResolved(config) {
+        fast = config.command === 'serve';
+      },
+      transform: {
+        order: 'pre',
+        async handler(source, id) {
+          if (!isPost(id)) return null;
+          const onImage = (path: string) => this.addWatchFile(path);
+          const rewritten = await rewriteImages(source, { ...options, file: id, fast, onImage });
+          return (
+            rewritten && { code: rewritten.toString(), map: rewritten.generateMap({ hires: true }) }
+          );
+        },
+      },
+    },
+    imagetools({ include: IMAGE_IMPORT }) as Plugin,
+  ];
+}
+
 /**
- * The markdown pipeline: mdsvex with Shiki highlighting, the shortcode links
- * and draft stripping. Goes before `sveltekit()` in the Vite plugins.
+ * The markdown pipeline: mdsvex with Shiki highlighting, the shortcode links,
+ * optimised images and draft stripping. Goes before `sveltekit()` in the Vite plugins.
  */
 export function blogMarkdown(options: BlogMarkdownOptions = {}): Plugin[] {
   const mdsvexOptions = blogMdsvexOptions(options);
@@ -78,8 +135,10 @@ export function blogMarkdown(options: BlogMarkdownOptions = {}): Plugin[] {
       transform: {
         // mdsvex transforms with order `pre` as well, so this one has to match it.
         order: 'pre',
-        handler(source, id) {
-          if (!crosslinks || !isPost(id)) return null;
+        async handler(source, id) {
+          if (!isPost(id)) return null;
+          await checkFrontmatter(source, id);
+          if (!crosslinks) return null;
           const rewritten = rewriteCrosslinks(source, crosslinks);
           return (
             rewritten && { code: rewritten.toString(), map: rewritten.generateMap({ hires: true }) }
@@ -87,6 +146,7 @@ export function blogMarkdown(options: BlogMarkdownOptions = {}): Plugin[] {
         },
       },
     },
+    ...(options.images === false ? [] : imagePlugins(options.images ?? {}, isPost)),
     ...mdsvex(mdsvexOptions),
   ];
 }

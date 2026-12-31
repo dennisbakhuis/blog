@@ -9,6 +9,7 @@
   import type { Post, PostNeighbours } from '../core/posts.js';
   import { formatLongDate, inlineCodeHtml } from '../core/format.js';
   import Arrow from './Arrow.svelte';
+  import Period from './Period.svelte';
 
   let {
     post,
@@ -50,6 +51,7 @@
   <header>
     <p class="blog-meta blog-num">
       {formatLongDate(post.date)}
+      {#if post.period}· <Period period={post.period} {ui} />{/if}
       {#if post.updated}<span class="blog-updated">
           · {ui.updated}
           {formatLongDate(post.updated)}

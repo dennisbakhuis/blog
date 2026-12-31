@@ -14,6 +14,8 @@ export type PostMeta = {
   title: string;
   date: string;
   updated?: string;
+  /** The years the story is about: `2019` or `2017–2026`. */
+  period?: string;
   tags: string[];
   summary: string;
   draft?: boolean;
@@ -47,6 +49,7 @@ export type PostSummary = {
   path: string;
   title: string;
   date: string;
+  period?: string;
   tags: string[];
   summary: string;
   readingMinutes: number;
@@ -105,6 +108,28 @@ export function isoDate(value: unknown, file = 'a post'): string | undefined {
   return iso;
 }
 
+const PERIOD = /^(\d{4})(?:[-–](\d{4}))?$/;
+
+/**
+ * A frontmatter period as `YYYY` or `YYYY–YYYY` (en dash), undefined when
+ * missing. A plain hyphen is accepted, and so is a single unquoted year.
+ * Anything else, or an end before the start, throws, naming the file.
+ */
+export function storyPeriod(value: unknown, file = 'a post'): string | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  const match =
+    typeof value === 'string' || typeof value === 'number' ? PERIOD.exec(String(value)) : null;
+  if (!match)
+    throw new Error(
+      `${file}: period must be YYYY or YYYY–YYYY, got ${JSON.stringify(String(value))}`,
+    );
+  const [, start, end] = match;
+  if (!end) return start;
+  if (end < start)
+    throw new Error(`${file}: period ends before it starts, got ${JSON.stringify(String(value))}`);
+  return `${start}–${end}`;
+}
+
 /** The file name without folder and `.md`. */
 export function slugOf(path: string): string {
   return (path.split('/').pop() ?? path).replace(/\.md$/, '');
@@ -131,6 +156,7 @@ export function toPost(kind: string, path: string, module: PostModule, urls: Blo
     title: String(m.title ?? slug),
     date: isoDate(m.date, path) ?? '1970-01-01',
     updated: isoDate(m.updated, path),
+    period: storyPeriod(m.period, path),
     tags: Array.isArray(m.tags) ? [...new Set(m.tags.map(String))] : [],
     summary: String(m.summary ?? ''),
     draft: m.draft === true,
@@ -168,8 +194,8 @@ export function neighbours(posts: Post[], slug: string): PostNeighbours {
 }
 
 export function summarise(post: Post): PostSummary {
-  const { path, title, date, tags, summary, readingMinutes, external, kind } = post;
-  return { path, title, date, tags, summary, readingMinutes, external, kind };
+  const { path, title, date, period, tags, summary, readingMinutes, external, kind } = post;
+  return { path, title, date, period, tags, summary, readingMinutes, external, kind };
 }
 
 export type CreatePostsOptions = {

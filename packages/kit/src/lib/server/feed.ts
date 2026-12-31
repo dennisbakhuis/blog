@@ -18,6 +18,22 @@ export function cdata(html: string): string {
   return `<![CDATA[${html.replaceAll(']]>', ']]]]><![CDATA[>')}]]>`;
 }
 
+/** Image URLs a build writes relative to the page, made absolute for feed readers. */
+export function absoluteImages(html: string, siteUrl: string): string {
+  const absolute = (url: string) =>
+    /^(?:\/(?!\/)|\.{1,2}\/)/.test(url) ? new URL(url, `${siteUrl}/`).href : url;
+  return html.replace(/<(?:img|source)\b[^>]*>/g, (tag) =>
+    tag.replace(
+      /(\s(?:src|srcset)=")([^"]*)"/g,
+      (_, name: string, value: string) =>
+        `${name}${value
+          .split(', ')
+          .map((entry) => entry.replace(/^\S+/, absolute))
+          .join(', ')}"`,
+    ),
+  );
+}
+
 export type FeedOptions = {
   /** How many posts, newest first; 30 by default. */
   limit?: number;
@@ -35,7 +51,7 @@ export async function feedXml(blog: Blog, { limit = 30 }: FeedOptions = {}): Pro
       const guid = escapeXml(`${config.siteUrl}${post.path}`);
       // The server render keeps Svelte's hydration comments (`<!--[-->`); feed
       // readers ignore them and dropping them would change every published item.
-      const html = render(post.component).body;
+      const html = absoluteImages(render(post.component).body, config.siteUrl);
       // Posts carry a date only; 08:00 UTC is the fixed publication time the feed has always used.
       const pubDate = new Date(`${post.date}T08:00:00Z`).toUTCString();
       return `    <item>
