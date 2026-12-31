@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 — The years of a story, and optimised images (31 December 2026)
 
 - Images: a relative Markdown image in a post becomes AVIF and WebP at 480, 800 and 1600 px
   (never enlarged), without metadata, with width, height, `sizes` and lazy loading, and a
